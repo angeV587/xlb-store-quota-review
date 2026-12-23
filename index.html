@@ -12,7 +12,7 @@
 @media(max-width:1023px){#nav{display:none}#jump{display:block;min-width:0;flex:1;max-width:270px;color:#145bbb;background:#edf5ff;border:1px solid #cfe1f5;border-radius:6px;height:34px;padding:0 5px;margin-right:auto;font-size:14px}#bar button{font-size:13px;padding:6px 9px}}
 @media(max-width:370px){#bar button{font-size:12px;padding:6px}#jump{font-size:13px}}
 @media(max-width:620px){body.asMobile #stage{height:100dvh}body.asMobile #screen.mobile{height:100dvh}}
-</style></head>
+select:not([multiple]){appearance:none!important;-webkit-appearance:none!important;padding-right:29px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2.6 5.2 7 9.6l4.4-4.4' fill='none' stroke='%238292a6' stroke-width='1.55' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;background-size:14px 14px!important;background-position:right 9px center!important;background-repeat:no-repeat!important;cursor:pointer;text-overflow:ellipsis}select:disabled{cursor:not-allowed}</style></head>
 <body><header id="bar"><strong>门店配额</strong><span class="badge">交互评审</span><select id="jump" aria-label="选择演示页面"></select><nav id="nav"></nav><button id="settings">场景设置</button><button id="tips">操作说明</button></header><main id="stage"><div id="screen"></div></main>
 <div id="sizes"><span>APP 预览宽度</span><button data-width="375" class="sel">375 px</button><button data-width="390">390 px</button><button data-width="414">414 px</button><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAZoAAAGaAQAAAAAefbjOAAADKUlEQVR4nO1cW26rQAy1AamfRLoLyFLIzqLujCwlO4DPSCBXfkyg937cooxK6ZzzkQ5DrJkYy48zpiy0GbdquwwRhAJQRACKCEARASgiAEUEoIgjKYIDDRGNzHzRuQvNMX3ROR/tsr2NgFAGRXSiGGJSeppZ+vFNpKdac8/a7qcsFCovQBFj8gx81gc/NuojDGob7kaa/ba3CRDKqojurg++FZH384P5OtSSbCPzSl8BhL5dEc3fE7dTrS7jRNQNs14SC40ZVqogdChFtKI5g2UUD7bQsaQQ5iNEZNpve5sAoQyKuFklcdLh+CYWOvgyNuoo7H5UHRlW2gYI7RQ1ZDXTPpioVX/QTiQaNdSDvL5SBaFDKIK8quzcFdQpVlgQ0Q/H866h/+G/qYLQyxaxwJkJNYZkJfqVwTiKOt2FygO/3CKoG9QL6IfmmD7yy2Qg/kVYRAEW0VvA0MTBbMNSCDWGJX4gapR1rnEVzSe1zLid1EruOjqrWRhhtaScu2xvIyCUIbMk8wJeYZhTMB9h9ER4C5tDHlGURUikEBYrpkglg7paxxTkEQUIidyVgDqrFxhm9qhhI+MxlaHymLLP9jYCQjn4CEmppBUcYQdWbgZX5YEF1eevtz2KQNA+k4SlzFB4zel8ROqjQPVZCGcpTw4qeYaUYLgxgI8oy0fImrte8ZPeUpUAH1FMrUGpec4tov2HpopyBFGjqMxSEvcQdqAlqCWVdshleScsoiSL6FNjTIQJP81IJ55uL7CIYoRq4avlk0Y7WOlxZzZS21pprPMW3fnlCI3aIJU6sK19St7tXMOthNmLkL22twkQytJDJf6Xg40avCubfdQTsXXjvrBSBaEDWQTHVT2JP/jRZuqJfTT+8a5bOcRvqiCU8Z0uvhgV4Xy2nmYY1G9oRpFhpW2A0K59lp1z15+YiYXP9mwTtUZ5BttGa4S9/2szQVhps/7+2/sCIJRZEbPagR6J+wt+M1sdGk0SWVf6PyC0H0OlSK1SS/vUqs9y4apw9lnEuYZhzV2nPOLZWgfOsgghxn8mO8RzqiDkgCICUEQAighAEQEoIvB9ivgAJSOzH2wy0XEAAAAASUVORK5CYII=" alt="手机预览二维码"><span>扫码体验 APP</span></div>
 <button id="mobileTools">演示与说明</button><div id="veil" hidden></div><aside id="sheet" role="dialog" aria-modal="true" aria-label="演示设置与操作说明"></aside><div hidden role="status" id="msg"></div><script>
@@ -44,9 +44,10 @@ return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http:
 let Q=window.Q={pc,help,go,pic:picture,id:prefix=>prefix+(++seq),time:()=>S.now+' '+String(11+Math.floor(minute/60)%9).padStart(2,'0')+':'+String(minute++%60).padStart(2,'0'),
 commit(){try{sessionStorage.setItem(key,JSON.stringify({s:S,seq,minute},(k,v)=>k==='photos'?[]:v))}catch{}sync()},
 white(p,warehouse=S.warehouse){return S.whites.some(w=>w.warehouse===warehouse&&w.pid==p.id&&w.status==='已通过'&&w.start<=S.now&&w.end>=S.now)},
-limit(p){if(S.special&&p.id==='100001')return 1;if(!Q.white(p))return p.base;if(S.phase==='开业前')return null;return S.phase==='保护期'&&S.n>=5?p.base*S.y:p.base},
+preopen(p){return ['开业前','未填日期·开业前'].includes(S.phase)&&Q.white(p)},
+limit(p){if(S.special&&p.id==='100001')return 1;if(!Q.white(p))return p.base;if(Q.preopen(p)||S.phase==='未填日期·已开业')return null;return S.phase==='保护期'&&S.n>=5?p.base*S.y:p.base},
 left(p){let a=Q.limit(p);return a===null?null:Math.max(0,a-(p.id==='100001'?S.used:0))},
-qty(p,desired,checkUsed=true){let l=checkUsed?Q.left(p):Q.limit(p);if(l===null)return Number(desired);let v=Math.min(Math.floor(l/p.multiple),Math.ceil(desired/p.multiple))*p.multiple;return desired>=p.min&&v>=p.min?v:0},
+qty(p,desired,checkUsed=true){let l=checkUsed?Q.left(p):Q.limit(p);if(Q.preopen(p))return Math.min(l??Infinity,Number(desired));if(l===null)l=Infinity;let v=Math.min(Math.floor(l/p.multiple),Math.ceil(desired/p.multiple))*p.multiple;return desired>=p.min&&v>=p.min?v:0},
 stock:p=>p.id==='100001'?Number(S.stock):p.stock,
 blank(source='独立申请'){return {id:'',store:S.store,warehouse:S.warehouse,source,scene:'',remark:'',photos:[],items:[],status:'制单',owner:'李明',time:'',note:'',order:'',orderStatus:'',error:'',done:[]}},
 draft(p){return S.apps.find(a=>a.source==='门店订单'&&a.store===S.store&&a.warehouse===S.warehouse&&['制单','已驳回'].includes(a.status)&&a.items.some(j=>j.pid===(p?.id||p)))||null},
@@ -97,7 +98,7 @@ a.error=[a.partial,!S.canOrder?'非下单日，保留制单订单':S.lowBalance?
 
 
 ;
-const nav={newstore:'商品订购属性',whitelist:'白名单',pcorder:'PC 下单',pcapply:'PC 申请',pclist:'PC 记录',apporder:'APP 下单',appapply:'APP 申请',applist:'APP 记录',oa:'OA 审批',orders:'关联订单',bi:'数据看板'};
+const nav={newstore:'商品订购属性',whitelist:'新店配额白名单',pcorder:'PC 下单',pcapply:'PC 申请',pclist:'PC 记录',apporder:'APP 下单',appapply:'APP 申请',applist:'APP 记录',oa:'OA 审批',orders:'关联订单',bi:'数据看板'};
 let active='',titleText='',steps=[],mode='',target=$('#screen').attachShadow({mode:'open'}),toastTimer;
 let hooks={},resumed=null,forcedId='',mounting=false,focusBeforeSheet=null,sourceEnd='pc',priorScene='',marker='',currentId='';
 const frames=new Map(),paused=new Map(),idPrefix='quota-nav-3-';
@@ -188,7 +189,7 @@ function mount(k,id='',entry){
  document.body.classList.toggle('asMobile',phone||fluid);
  document.body.classList.remove('insideModal');
  $('#stage').scrollTop=0;$('#stage').scrollLeft=0;
- target.innerHTML='<style>*{box-sizing:border-box}button,input,textarea,select{font:inherit}button{cursor:pointer}button:disabled{cursor:default}button:focus-visible,[role=button]:focus-visible,select:focus-visible{outline:2px solid #3b88ee;outline-offset:1px} .xr-root{position:relative;width:100%;height:100%;min-width:0;min-height:0;overflow:hidden;color:#232632;font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}</style><div class="xr-root"></div>';
+ target.innerHTML='<style>*{box-sizing:border-box}button,input,textarea,select{font:inherit}button{cursor:pointer}button:disabled{cursor:default}button:focus-visible,[role=button]:focus-visible,select:focus-visible{outline:2px solid #3b88ee;outline-offset:1px} select:not([multiple]){appearance:none!important;-webkit-appearance:none!important;padding-right:29px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 14 14\'%3E%3Cpath d=\'M2.6 5.2 7 9.6l4.4-4.4\' fill=\'none\' stroke=\'%238292a6\' stroke-width=\'1.55\' stroke-linecap=\'round\' stroke-linejoin=\'round\'/%3E%3C/svg%3E")!important;background-size:14px 14px!important;background-position:right 9px center!important;background-repeat:no-repeat!important;cursor:pointer;text-overflow:ellipsis}select:disabled{cursor:not-allowed} .xr-root{position:relative;width:100%;height:100%;min-width:0;min-height:0;overflow:hidden;color:#232632;font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}</style><div class="xr-root"></div>';
  const root=target.querySelector('.xr-root');
  const paint=phone?window.mountApp:k.startsWith('pc')?window.mountPcApp:['newstore','whitelist'].includes(k)?window.mountNewstore:k==='bi'?dash:flow;
  try{paint(root,k)}finally{mounting=false}
@@ -273,7 +274,7 @@ function sheet(m){
  let text={newstore:'单店上限与新店政策同时命中时，暂按单店上限优先。',whitelist:'跨管理中心的仓库按归属拆单，单店限制优先级待确认。',oa:'暂按整行满足出单。正常时自动审核，非下单日保留制单，允许下单后由门店审核。',orders:'正常出单自动审核。非下单日的制单订单仅在可下单时审核原单。',bi:'BI 载体、统计口径与高频门店阈值待确认。'};
  
  el.innerHTML='<button class="x" data-panel="" aria-label="关闭说明">×</button>'+(m==='help'?`<h2>${h(titleText||nav[active])}</h2>${steps.map((s,i)=>`<div class="step"><b>${i+1}</b><div>${h(s)}</div></div>`).join('')}<div class="temp"><b>待确认</b>　${text[active]||'订货超限默认带入差额，独立申请按输入全量。特殊限购商品暂不开放申请。'}</div><p>所有数据仅用于演示。OA 结果与配送均为模拟，附件仅供本页预览。切换场景前请先保存申请。可用「场景设置」恢复示例。</p><div class="hr"></div><h3>切换演示环节</h3>${Object.entries(nav).map(([k,t])=>`<button class="next" data-go="${k}">${t}</button>`).join('')}<button data-panel="settings" class="next full">设置门店、库存和下单时段</button><div class="hr"></div><h3>通知预览 · 暂定</h3>${S.messages?.length?S.messages.slice(0,4).map(i=>`<p><b>${h(i.id)} · ${i.via}</b><br>${h(i.body)}<br><small>${i.time}</small></p>`).join(''):'<p>提交申请后，这里显示最近四条模拟通知。</p>'}`:
- `<h2>场景设置</h2><p>应用后更新当前演示，已提交的记录将保留。</p><h3>春和路店 · 青柠气泡水</h3>${options('phase','门店阶段',['普通','开业前','保护期'])}<small>保护期示例开业日为 12 月 18 日，今天为 12 月 23 日。N 低于 5 时已过保护期。</small>${options('used','同配送日已占用量',[0,4,6,10,20])}${check('special','单店限制为 1 箱')}${options('stock','大仓可供量（箱）',[0,10,20,30,50,100])}${check('canOrder','当前允许下单')}${check('allow','OA 允许撤回')}${check('lowBalance','模拟门店余额不足')}${check('fail','模拟订单保存失败')}<p>场景只控制本次演示。提交申请后，可先在 OA 页面调低库存，再执行通过，查看出单差异。</p><button class="next full" id="applyEnv">应用场景</button><button class="next" id="reset">恢复初始示例</button><button data-panel="help" class="next">操作说明</button>`);
+ `<h2>场景设置</h2><p>应用后更新当前演示，已提交的记录将保留。</p><h3>春和路店 · 青柠气泡水</h3>${options('phase','门店阶段',['普通','开业前','保护期','未填日期·开业前','未填日期·已开业'])}<small>保护期示例开业日为 12 月 18 日，今天为 12 月 23 日。N 低于 5 时已过保护期。未填日期时，白名单商品免上限，开业前另免下限和倍数。</small>${options('used','同配送日已占用量',[0,4,6,10,20])}${check('special','单店限制为 1 箱')}${options('stock','大仓可供量（箱）',[0,10,20,30,50,100])}${check('canOrder','当前允许下单')}${check('allow','OA 允许撤回')}${check('lowBalance','模拟门店余额不足')}${check('fail','模拟订单保存失败')}<p>场景只控制本次演示。提交申请后，可先在 OA 页面调低库存，再执行通过，查看出单差异。</p><button class="next full" id="applyEnv">应用场景</button><button class="next" id="reset">恢复初始示例</button><button data-panel="help" class="next">操作说明</button>`);
  el.scrollTop=0;
  if(m==='settings'){$('#applyEnv').onclick=changeSettings;$('#reset').onclick=resetAll}
  el.querySelector('.x')?.focus({preventScroll:true})
@@ -291,12 +292,49 @@ root.innerHTML=`<style>.xr-frame{height:100%;background:linear-gradient(160deg,#
 @media(max-width:1060px){.xr-frame{grid-template-columns:104px minmax(0,1fr)}.xr-menu>strong{font-size:14px}.xr-w{padding:0 10px 8px}.xr-menu>div{gap:9px}}
 @media(max-width:760px){.xr-frame{grid-template-columns:minmax(0,1fr);grid-template-rows:40px minmax(0,1fr)}.xr-menu{display:none}.xr-blue{padding:0 10px;gap:10px}.xr-blue .xr-find,.xr-blue>svg,.xr-blue span:first-of-type+span{display:none}.xr-blue span:nth-last-child(2){margin-left:auto;font-size:12px}.xr-blue b{min-width:54px;font-size:16px}.xr-w{padding:0 8px 6px}.xr-tabs{min-height:40px;flex-basis:40px}.xr-tabs>span{font-size:13px;padding:2px 6px}}
 @media(max-height:620px){.xr-frame{grid-template-rows:36px minmax(0,1fr)}.xr-tabs{min-height:38px;flex-basis:38px}}
+ .xr-delivery{position:absolute;top:128px;left:120px;z-index:18;background:#fff;padding:12px 14px;width:212px;border:1px solid #dfe5ef;border-radius:4px;box-shadow:0 6px 16px #27395422}
+ .xr-delivery>strong{font-size:14px;color:#1e2533;display:block;padding:5px 9px 10px;border-bottom:1px solid #edf1f5;margin-bottom:6px}
+ .xr-delivery button{display:block;border:0;border-radius:4px;padding:9px 10px;background:white;text-align:left;width:100%;color:#313949}
+ .xr-delivery button:hover,.xr-delivery .selected{color:#0080ff;background:#e8f3ff}
+ .xr-tabs .xm-on button{color:white}
+ @media(max-width:760px){.xr-delivery{display:none}}
 </style>
  <div class="xr-frame"><div class="xr-blue"><b>新零帮</b>${ico('M3 3h4v4H3zM10 3h4v4h-4zM17 3h4v4h-4zM3 10h4v4H3zM10 10h4v4h-4zM17 10h4v4h-4zM3 17h4v4H3zM10 17h4v4h-4zM17 17h4v4h-4z')}<span class="xr-find">${ico('M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M16 16l5 5')}门店</span><span style="margin-left:auto">${ico('M4 14v6h16v-6M12 2v13M7 10l5 5 5-5')}</span>${ico('M5 17h14l-2-4V9a5 5 0 0 0-10 0v4zM10 20h4')} <span>${ico(paths[5])}示例管理中心 ﹀</span><span>李明 ﹀</span></div>
  <div class="xr-menu"><strong>ERP连锁管理</strong>${items.map((s,i)=>`<div class="${s===group?'xm-on':''}" ${to[s]?'data-tab="'+to[s]+'"':''}>${ico(paths[i])}${s}</div>`).join('')}</div>
- <div class="xr-w"><div class="xr-tabs">${[...new Set([...tabs,title])].filter(s=>s===title||to[s]).map(s=>`<span class="${s===title?'xm-on':''}" ${to[s]&&s!==title?'data-tab="'+to[s]+'"':''}><span>${h(s)}</span>${s!==title?'<button type="button" class="xclose" aria-label="关闭页签 '+h(s)+'">×</button>':''}</span>`).join('')}</div><div class="xr-main"></div></div></div>`;
+ <div class="xr-w"><div class="xr-tabs">${[...new Set([...tabs,title])].filter(s=>s===title||to[s]).map(s=>`<span class="${s===title?'xm-on':''}" ${to[s]&&s!==title?'data-tab="'+to[s]+'"':''}><span>${h(s)}</span>${(s!==title||s==='新店配额白名单')?'<button type="button" class="xclose" aria-label="关闭页签 '+h(s)+'">×</button>':''}</span>`).join('')}</div><div class="xr-main"></div></div></div>`;
 root.querySelectorAll('[data-tab]').forEach(el=>{el.setAttribute('role','button');el.tabIndex=0;el.onclick=()=>safeGo(el.dataset.tab);el.onkeydown=e=>{if(e.target===el&&['Enter',' '].includes(e.key)){e.preventDefault();el.click()}}});
 root.querySelectorAll('.xclose').forEach(el=>el.onclick=e=>{e.stopPropagation();el.parentElement.remove()});
+const delivery=root.querySelector('.xr-menu [data-tab=pclist]');
+if(delivery){
+  const flyout=document.createElement('div');flyout.className='xr-delivery';flyout.hidden=true;flyout.setAttribute('aria-label','配送业务操作');
+  flyout.innerHTML='<strong>业务操作</strong>'+[['pcorder','门店订单'],['pclist','超配额申请单'],['whitelist','新店配额白名单']].map(([k,name])=>'<button type="button" data-destination="'+k+'" class="'+(k===active?'selected':'')+'">'+name+'</button>').join('');
+  root.querySelector('.xr-frame').appendChild(flyout);
+  delivery.setAttribute('aria-haspopup','true');delivery.setAttribute('aria-expanded','false');
+  function reveal(on){
+    flyout.hidden=!on;
+    delivery.setAttribute('aria-expanded',String(on));
+    if(on){
+      const pos=delivery.getBoundingClientRect(),parent=root.getBoundingClientRect();
+      flyout.style.top=Math.max(45,Math.min(parent.height-flyout.offsetHeight-10,pos.top-parent.top))+'px';
+      flyout.style.left=root.querySelector('.xr-menu').offsetWidth+'px'
+    }
+  }
+  delivery.onclick=()=>{reveal(flyout.hidden);if(!flyout.hidden)flyout.querySelector('button').focus({preventScroll:true})};
+  flyout.onclick=ev=>{const btn=ev.target.closest('[data-destination]');if(!btn)return;reveal(false);if(btn.dataset.destination!==active||marker)safeGo(btn.dataset.destination)};
+  flyout.onkeydown=ev=>{if(ev.key==='Escape'){ev.preventDefault();reveal(false);delivery.focus()}};
+  flyout.onfocusout=e=>{if(e.relatedTarget&&!flyout.contains(e.relatedTarget)&&e.relatedTarget!==delivery)reveal(false)};
+  root.querySelector('.xr-frame').addEventListener('pointerdown',e=>{if(!flyout.hidden&&!flyout.contains(e.target)&&!delivery.contains(e.target))reveal(false)},true)
+}
+const closeCurrent=root.querySelector('.xr-tabs .xm-on .xclose');
+if(closeCurrent)closeCurrent.onclick=e=>{
+ e.stopPropagation();if(modalActive())return;
+ if(hooks.dirty?.()&&!confirm('还有未保存的修改，确认关闭当前页签？'))return;
+ let index=pos-1;
+ while(index>=0&&frames.get(index)?.k==='whitelist')index--;
+ if(frames.has(index)&&isPcScene(frames.get(index).k))history.go(index-pos);
+ else go('pcorder');
+};
+
 const strip=root.querySelector('.xr-tabs'),selected=strip.querySelector('.xm-on');if(selected)if(strip.scrollWidth>strip.clientWidth){
  const move=selected.getBoundingClientRect().right-strip.getBoundingClientRect().right;
  if(move>0){strip.scrollLeft=move;let first=strip.firstElementChild;
@@ -310,7 +348,7 @@ return root.querySelector('.xr-main')
 window.mountNewstore = function(root, scene) {
   const s=window.S, api=window.Q, isList=scene==='whitelist';
   const title=isList?'新店配额白名单':'商品订购属性';
-  const view=api.pc(root,{group:'档案',title,tabs:['门店订单','补货推荐记录','下载中心','补货商品池','配送分析','订货推荐明细','门店状态确认','看板','商品订购属性',...(isList?[title]:[])]});
+  const view=api.pc(root,{group:isList?'配送':'档案',title,tabs:['门店订单','补货推荐记录','下载中心','补货商品池','配送分析','订货推荐明细','门店状态确认','看板','商品订购属性',...(isList?[title]:[])]});
   const centers={'城东配送中心':'东区管理中心','城西配送中心':'西区管理中心'};
   const whs=Object.keys(centers), products=s.products, lookup=id=>products.find(p=>p.id===id);
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -322,9 +360,9 @@ window.mountNewstore = function(root, scene) {
   const label=(txt,field,cls='')=>'<label class="ns-field '+cls+'"><span>'+txt+'：</span>'+field+'</label>';
   const select=(name,arr,val='',blank='')=>'<select name="'+name+'">'+opt(arr,val,blank)+'</select>';
   const input=(name,holder='',extra='')=>'<input name="'+name+'" placeholder="'+esc(holder)+'" '+extra+'>';
-  const dt=(name,v)=>input(name,'','type="date" min="1900-01-01" max="9999-12-31" value="'+esc(v)+'"');
+  const dt=(name,v)=>'<span class="ns-date" data-date="'+esc(v||'请选择日期')+'">'+input(name,'','type="date" min="1900-01-01" max="9999-12-31" aria-label="'+(name==='start'?'有效期起':name==='end'?'有效期止':'生效日期')+'" value="'+esc(v)+'"')+'</span>';
   const listTable=(cols,rows,cls='')=>'<div class="ns-grid '+cls+'"><table><thead><tr>'+cols.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>'+(rows.length?'':'<div class="ns-empty"><svg width="54" height="48" viewBox="0 0 54 48"><circle fill="#F3F5F8" cx="27" cy="24" r="24"/><path fill="#CCD2DA" d="m7 16 20-6 20 6-20 7zm0 5 19 6v16L7 37z"/><path d="m47 21-19 6v16l19-6z" fill="#DBE0E7"/></svg>没有符合查询条件的数据<br>请修改条件后重新查询</div>')+'</div>';
-  const approval=a=>a.status==='已终止'?'已通过':a.status;
+  const approval=a=>a.status==='已终止'?'已通过':a.status==='制单'?'—':a.status;
   const status=a=>a.status!=='已通过'?a.status:a.start>s.now?'未生效':a.end<s.now?'已过期':'生效中';
   const chip=a=>'<span class="ns-status '+(status(a)==='生效中'?'ns-green':status(a)==='已驳回'?'ns-red':status(a)==='审批中'?'ns-blue':'')+'">'+status(a)+'</span>';
   const style=`<style>
@@ -337,10 +375,10 @@ window.mountNewstore = function(root, scene) {
   .ns-scope .ns-btn.ns-link{background:transparent;font-weight:400;padding:0 4px;min-width:0;border:0;color:#286cff}
   .ns-scope .ns-btn.ns-link:hover{text-decoration:underline;background:none}
   .ns-scope .ns-btn.ns-stop,.ns-scope .ns-red,.ns-scope .ns-error{color:#e45151}
-  .ns-scope .ns-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 0 0;flex:none}
-  .ns-scope .ns-fold{text-align:center;height:31px;flex:none}.ns-scope .ns-fold button{width:26px;height:24px;vertical-align:top}
+  .ns-scope .ns-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:14px 16px 12px;flex:none}
+  .ns-scope .ns-fold{display:inline-flex;align-items:center;justify-content:flex-end;gap:4px;height:28px;flex:none;margin-left:auto}.ns-scope .ns-fold button{width:28px;height:28px;vertical-align:top}
   .ns-scope .ns-fold svg{width:20px;height:20px}
-  .ns-scope .ns-fields{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));row-gap:4px;padding:1px 16px 8px;column-gap:14px;flex:none}
+  .ns-scope .ns-fields{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));row-gap:8px;padding:0 16px 8px;column-gap:14px;flex:none}
   .ns-scope .ns-field{display:flex;align-items:center;gap:2px;min-width:0}.ns-scope .ns-field>span:first-child{width:39%;white-space:nowrap;flex:none;text-align:right}
   .ns-scope input:not([type=checkbox]),.ns-scope select,.ns-scope textarea{display:block;min-width:0;outline:none;border:1px solid #dfe3ea;padding:0 8px;background:white;border-radius:4px;width:100%;height:28px}
   .ns-scope input:focus,.ns-scope select:focus,.ns-scope textarea:focus{border-color:#518aff;box-shadow:0 0 0 2px #e4edff}
@@ -405,7 +443,7 @@ window.mountNewstore = function(root, scene) {
     .ns-scope .ns-rows th,.ns-scope .ns-rows td{padding-inline:6px}
   }
   @container store (max-width:1060px){
-    .ns-scope .ns-fields{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+    .ns-scope .ns-fields{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 10px}
     .ns-scope .ns-grid{margin-inline:10px}.ns-scope .ns-btn{padding-inline:10px}
     .ns-scope .ns-back{padding:10px}.ns-scope .ns-dialog{max-width:100%}
   }
@@ -444,40 +482,50 @@ window.mountNewstore = function(root, scene) {
     .ns-scope :is(.ns-store-items,.ns-rows) thead{position:sticky;top:0;z-index:2}
     .ns-scope :is(.ns-store-items,.ns-rows) tr{display:flex;width:max-content}
     .ns-scope :is(.ns-store-items,.ns-rows) :is(th,td){display:flex;align-items:center;align-self:stretch;width:100px;min-width:0;padding:3px 6px;flex:none;height:36px}
-    .ns-scope .ns-store-items :is(th,td):nth-child(2){order:-4}
-    .ns-scope .ns-store-items :is(th,td):nth-child(3){order:-3}
-    .ns-scope .ns-store-items :is(th,td):last-child{order:-2;border-right:1px solid #e1e5eb}
-    .ns-scope .ns-store-items :is(th,td):nth-child(13){order:-1}
+    .ns-scope .ns-store-items :is(th,td):nth-child(2){order:-5}
+    .ns-scope .ns-store-items :is(th,td):nth-child(3){order:-4}
+    .ns-scope .ns-store-items :is(th,td):nth-child(14){order:-2;border-right:1px solid #e1e5eb}
+    .ns-scope .ns-store-items :is(th,td):nth-child(13){order:-3}.ns-scope .ns-store-items :is(th,td):nth-child(15){order:-1;border-right:1px solid #e1e5eb}
     .ns-scope .ns-store-items .ns-sort{display:inline-flex;white-space:nowrap}
     .ns-scope .ns-store-items :is(th,td):nth-child(13){width:126px}
-    .ns-scope .ns-store-items :is(th,td):is(:nth-child(14),:nth-child(11)){width:116px}
+    .ns-scope .ns-store-items :is(th,td):is(:nth-child(15),:nth-child(11)){width:116px}
     .ns-scope .ns-rows :is(th,td):last-child{width:162px}
-    .ns-scope .ns-rows :is(th,td):nth-child(11){width:135px}
-    .ns-scope .ns-rows :is(th,td):nth-child(9){width:110px}
+    .ns-scope .ns-rows :is(th,td):nth-child(12){width:135px}
+    .ns-scope .ns-rows :is(th,td):nth-child(10){width:110px}
   }
   @container store (min-width:811px) and (max-width:1110px){
-    .ns-scope .ns-store-items :is(th,td):is(:nth-child(2),:nth-child(3),:last-child,:nth-child(1),:nth-child(4),:nth-child(5),:nth-child(6)){width:calc((100cqw - 126px) / 7)}
+    .ns-scope .ns-store-items :is(th,td):is(:nth-child(2),:nth-child(3),:nth-child(14),:nth-child(1),:nth-child(4),:nth-child(5)){width:calc((100cqw - 242px) / 6)}
     .ns-scope .ns-rows :is(th,td):nth-child(1){order:-7;width:10cqw}
-    .ns-scope .ns-rows :is(th,td):nth-child(4){order:-6;width:13cqw}
-    .ns-scope .ns-rows :is(th,td):nth-child(6){order:-5;width:13cqw}
-    .ns-scope .ns-rows :is(th,td):nth-child(2){order:-4;width:10cqw}
-    .ns-scope .ns-rows :is(th,td):nth-child(3){order:-3;width:10cqw}
-    .ns-scope .ns-rows :is(th,td):nth-child(7){order:-2;width:12cqw}
-    .ns-scope .ns-rows :is(th,td):nth-child(8){order:-1;width:12cqw}
+    .ns-scope .ns-rows :is(th,td):nth-child(5){order:-6;width:13cqw}
+    .ns-scope .ns-rows :is(th,td):nth-child(7){order:-5;width:13cqw}
+    .ns-scope .ns-rows :is(th,td):nth-child(3){order:-4;width:10cqw}
+    .ns-scope .ns-rows :is(th,td):nth-child(4){order:-3;width:10cqw}
+    .ns-scope .ns-rows :is(th,td):nth-child(8){order:-2;width:12cqw}
+    .ns-scope .ns-rows :is(th,td):nth-child(9){order:-1;width:12cqw}
     .ns-scope .ns-rows :is(th,td):last-child{order:-1;width:20cqw;border-right:1px solid #e1e5eb}
   }
   @container store (max-width:810px){
-    .ns-scope .ns-store-items :is(th,td):nth-child(2){width:34cqw}
-    .ns-scope .ns-store-items :is(th,td):nth-child(3){width:36cqw}
-    .ns-scope .ns-store-items :is(th,td):last-child{width:30cqw}
+    .ns-scope .ns-store-items :is(th,td):nth-child(2){width:28cqw}
+    .ns-scope .ns-store-items :is(th,td):nth-child(3){width:28cqw}
+    .ns-scope .ns-store-items :is(th,td):nth-child(13){width:24cqw}
+    .ns-scope .ns-store-items :is(th,td):nth-child(14){width:20cqw}
+    .ns-scope .ns-store-items :is(th,td):is(:nth-child(2),:nth-child(3),:nth-child(13),:nth-child(14)){
+      white-space:normal;line-height:16px;min-height:40px;height:auto;overflow-wrap:anywhere
+    }
+    .ns-scope .ns-store-items .ns-sort{display:inline-grid;grid-template-columns:minmax(0,1fr) 9px;line-height:16px;white-space:normal;min-width:0}
+    .ns-scope .ns-store-items .ns-sort span{white-space:normal}
+    .ns-scope .ns-store-items .ns-sort i{grid-row:1/3}
+    .ns-scope .ns-store-items tr{align-items:stretch}
+    .ns-scope .ns-store-items tr>:is(th,td){height:auto;min-height:40px}
+    .ns-scope .ns-store-items thead tr>:is(th,td){min-height:45px}
     .ns-scope .ns-rows :is(th,td):nth-child(1){order:-4;width:23cqw}
-    .ns-scope .ns-rows :is(th,td):nth-child(6){order:-3;width:32cqw}
-    .ns-scope .ns-rows :is(th,td):nth-child(2){order:-2;width:22cqw}
-    .ns-scope .ns-rows :is(th,td):nth-child(3){order:-1;width:23cqw}
+    .ns-scope .ns-rows :is(th,td):nth-child(7){order:-3;width:32cqw}
+    .ns-scope .ns-rows :is(th,td):nth-child(3){order:-2;width:22cqw}
+    .ns-scope .ns-rows :is(th,td):nth-child(4){order:-1;width:23cqw}
     .ns-scope .ns-rows :is(th,td):last-child{order:-1}
   }
   @container store (max-width:600px){
-    .ns-scope .ns-fold{display:flex;align-items:center;justify-content:flex-end;gap:8px;height:24px;padding:0 10px}
+    .ns-scope .ns-fold{display:flex;align-items:center;justify-content:flex-end;gap:8px;height:28px;padding:0}
     .ns-scope .ns-fold .ns-mini{display:inline-flex;width:auto;min-width:70px}
     .ns-scope .ns-fold>span{display:none!important}
     .ns-scope .ns-fields{max-height:min(50dvh,320px)}
@@ -522,6 +570,168 @@ window.mountNewstore = function(root, scene) {
     .ns-scope .ns-preview :is(th,td):nth-child(6):not(:last-child){grid-column:5;grid-row:1;display:block}
     .ns-scope .ns-preview td:nth-child(6):before{content:''}
   }
+  .ns-scope .ns-fields .ns-field>span:first-child{width:92px}
+  .ns-scope .ns-fields .ns-check.ns-wide{padding-left:94px;justify-self:stretch;gap:6px}
+  .ns-scope .ns-fields .ns-check input{flex:none;margin:0}
+  .ns-scope .ns-fold .ns-btn{margin:0;padding:0;align-self:center;min-width:28px}
+  .ns-scope .ns-fold>span{width:28px;align-items:center}
+  .ns-scope .ns-bar{column-gap:8px;row-gap:6px}
+  @container store (max-width:1060px){
+    .ns-scope .ns-bar,.ns-scope .ns-fields,.ns-scope .ns-tabs{padding-inline:10px}
+    .ns-scope .ns-fields .ns-field>span:first-child{width:82px}
+    .ns-scope .ns-fields .ns-check.ns-wide{padding-left:84px}
+  }
+  @container store (max-width:820px){
+    .ns-scope .ns-bar,.ns-scope .ns-fields,.ns-scope .ns-tabs{padding-inline:6px}
+    .ns-scope .ns-bar .ns-btn{padding-inline:7px;min-width:0}
+    .ns-scope .ns-bar{gap:6px}
+    .ns-scope .ns-bar .ns-fold button{padding:0}
+    .ns-scope .ns-rows{margin-top:4px}
+  }
+  @container store (max-width:600px){
+    .ns-scope .ns-fields .ns-field>span:first-child{width:auto}
+    .ns-scope .ns-fields .ns-check.ns-wide{padding-left:0}
+    .ns-scope .ns-fold{order:1}
+    .ns-scope .ns-fold .ns-mini{width:auto;min-width:52px}
+    .ns-scope .ns-dialog .ns-field:not(.ns-settings)>span:first-child{width:auto}
+    .ns-scope .ns-fields{padding-inline:6px}
+    .ns-scope .ns-body .ns-soft{line-height:1.65}
+    .ns-scope .ns-bar{padding:10px 6px 8px}
+    .ns-scope .ns-fields .ns-check.ns-wide{min-height:26px}
+  }
+  @container store (max-width:470px){
+    .ns-scope .ns-store-items :is(th,td):is(:nth-child(2),:nth-child(3),:nth-child(13),:nth-child(14)){padding-inline:4px;font-size:12px}
+    .ns-scope .ns-store-items .ns-sort{grid-template-columns:minmax(0,1fr) 8px;gap:0 2px}
+  }
+  @container store (min-width:821px) and (max-width:1060px){
+    .ns-scope .ns-fields:has([name=org]){grid-template-columns:0.9fr 1fr 1.12fr 1.12fr 0.86fr;column-gap:8px}
+    .ns-scope .ns-fields:has([name=org]) .ns-field>span:first-child{width:52px}
+    .ns-scope .ns-fields:has([name=org]) .ns-field:has(:is([name=product],[name=category],[name=white]))>span:first-child{width:78px}
+    .ns-scope .ns-fields .ns-check.ns-wide{padding-left:54px}
+  }
+  @container store (min-width:601px) and (max-width:820px){
+    .ns-scope .ns-fields .ns-check.ns-wide{order:1;grid-column:2/-1}
+  }
+  .ns-scope #ns-calc>div+div{margin-top:6px}
+  .ns-scope #ns-calc b{font-weight:600;color:#374760}
+  .ns-scope .ns-bar{padding-block:14px 12px}
+  .ns-scope .ns-fields .ns-field>span:first-child{width:78px}
+  .ns-scope .ns-fields .ns-check.ns-wide{padding-left:80px}
+  .ns-scope .ns-combo{flex:1 1 120px;min-width:0;position:relative}
+  .ns-scope .ns-combo input[aria-expanded=true]{border-color:#4679f9}
+  .ns-scope .ns-options{position:absolute;z-index:21;border-radius:4px;box-shadow:0 2px 12px #20305029;background:#fff;border:1px solid #dfe4ed;padding:4px;overflow:auto;overscroll-behavior:contain}
+  .ns-scope .ns-option{background:white;border:0;text-align:left;padding:6px 10px;line-height:20px;width:100%;display:flex;justify-content:space-between;align-items:center;border-radius:3px}
+  .ns-scope .ns-option small{display:block;color:#7b8898;font-size:12px}
+  .ns-scope .ns-option[aria-selected=true],.ns-scope .ns-option.ns-hot,.ns-scope .ns-option:hover{color:#3269ec;background:#e8f2ff}
+  .ns-scope .ns-option[aria-selected=true]{font-weight:500}
+  .ns-scope .ns-option b{font-weight:500}
+  .ns-scope .ns-none,.ns-scope .ns-blank-row{color:#8490a2;padding:18px 10px;text-align:center}
+  .ns-scope .ns-bill{display:flex;flex:1;flex-direction:column;min-height:0;overflow:auto}
+  .ns-scope .ns-bill .ns-tabs{margin:0 16px 13px;padding:0;gap:28px}
+  .ns-scope .ns-bill .ns-tabs>button{padding:5px 0 9px}
+  .ns-scope .wb-head{position:relative;flex:none;margin:0 16px 12px;padding-right:118px}
+  .ns-scope .wb-main,.ns-scope .wb-other{display:grid;grid-template-columns:minmax(285px,1fr) minmax(355px,1.15fr) minmax(245px,1fr);gap:14px 20px}
+  .ns-scope .wb-field{display:flex;align-items:center;min-width:0;gap:5px}
+  .ns-scope .wb-field>span:first-child{width:88px;flex:none;text-align:right;white-space:nowrap}
+  .ns-scope .wb-field i{color:#f05050;font-style:normal;margin-right:4px}
+  .ns-scope .wb-field input:disabled{background:#f5f7fa;color:#73829b}
+  .ns-scope .wb-field.wb-date input{padding:0 4px;font-size:13px}
+  .ns-scope .wb-field textarea{height:28px;line-height:20px;padding:3px 8px;resize:none}
+  .ns-scope .wb-stamp{position:absolute;top:-6px;right:15px;border:3px double #97b2ed;color:#739bea;font-weight:600;font-size:17px;display:grid;place-items:center;width:66px;height:46px;border-radius:50%;transform:rotate(-9deg)}
+  .ns-scope .wb-error,.ns-scope .wb-tools{margin:0 16px}
+  .ns-scope .wb-error{flex:none}
+  .ns-scope .wb-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px 0}
+  .ns-scope .wb-tools>b{font-size:14px;margin-right:4px}
+  .ns-scope .ns-split-info{color:#3b65d6}
+  .ns-scope .ns-lines{min-height:190px}
+  .ns-scope .ns-lines table{table-layout:fixed}
+  .ns-scope .ns-lines :is(th,td){height:36px;overflow:hidden;text-overflow:ellipsis}
+  .ns-scope .ns-lines th:first-child{width:64px}
+  .ns-scope .ns-lines th:nth-child(2){width:72px}
+  .ns-scope .ns-lines th:nth-child(3){width:15%}
+  .ns-scope .ns-lines th:nth-child(4){width:26%}
+  .ns-scope .ns-lines th:nth-child(5){width:18%}
+  .ns-scope .ns-lines th:last-child{width:12%}
+  .ns-scope .ns-lines tfoot td{padding:4px 8px}
+  .ns-scope .ns-lines .ns-find{max-width:390px}
+  .ns-scope .ns-lines .ns-btn.ns-link{height:24px;padding:0}
+  .ns-scope .ns-pick-tools,.ns-scope .ns-pick-tab{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+  .ns-scope .ns-pick-tools input{max-width:400px}
+  .ns-scope .ns-pick-tab{border-bottom:1px solid #e1e5eb;gap:24px}
+  .ns-scope .ns-pick-tab button{background:none;border:0;border-bottom:2px solid transparent;padding:7px 0}
+  .ns-scope .ns-pick-tab .on{color:#306fff;border-bottom-color:#306fff}
+  .ns-scope .ns-option-table tr.ns-mark td{background:#d7e8ff}
+  .ns-scope .ns-option-table td:first-child,.ns-scope .ns-option-table th:first-child{width:42px;text-align:center}
+  .ns-scope .ns-option-table input[type=checkbox]{margin:0}
+  .ns-scope .ns-import-file{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 0}
+  .ns-scope .ns-import-file span{max-width:100%;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+  @container store (max-width:1150px){
+    .ns-scope .wb-main,.ns-scope .wb-other{grid-template-columns:minmax(234px,1fr) minmax(366px,1.4fr);gap:12px}
+    .ns-scope .wb-reason{grid-column:1/-1}
+    .ns-scope .wb-head{padding-right:88px}
+    .ns-scope .ns-fields{grid-template-columns:repeat(4,minmax(0,1fr));column-gap:10px}
+    .ns-scope .ns-fields:has([name=org]){grid-template-columns:repeat(4,minmax(0,1fr))}
+    .ns-scope .ns-fields .ns-check.ns-wide{grid-column:2/span 2;grid-row:2;padding-left:80px}
+    .ns-scope .ns-fields .ns-field:has([name=white]){grid-column:1;grid-row:3}
+    .ns-scope .ns-fields:has([name=org]) .ns-field>span:first-child{width:78px}
+    .ns-scope .ns-bar {padding-block:12px}
+  }
+  @container store (max-width:860px){
+    .ns-scope .ns-fields,.ns-scope .ns-fields:has([name=org]){grid-template-columns:repeat(3,minmax(0,1fr))}
+    .ns-scope .ns-fields .ns-check.ns-wide{grid-column:2/span 2;grid-row:3}
+    .ns-scope .wb-head{padding-right:70px;margin:0 8px}
+    .ns-scope .wb-stamp{right:2px;width:52px;height:39px;font-size:14px;top:0}
+    .ns-scope .wb-main,.ns-scope .wb-other{grid-template-columns:1fr;gap:9px}
+    .ns-scope .ns-bill .wb-field>span:first-child{width:82px}
+    .ns-scope .wb-date input{max-width:150px}
+    .ns-scope .ns-bill .ns-tabs,.ns-scope .wb-tools,.ns-scope .wb-error{margin-inline:8px}
+    .ns-scope .ns-lines table{min-width:760px}
+  }
+  @container store (max-width:600px){
+    .ns-scope .ns-fields,.ns-scope .ns-fields:has([name=org]){grid-template-columns:repeat(2,minmax(0,1fr))}
+    .ns-scope .ns-fields .ns-field:has([name=white]),.ns-scope .ns-fields .ns-check.ns-wide{grid-row:auto;grid-column:auto}
+    .ns-scope .ns-fields .ns-check.ns-wide{padding-left:0;grid-column:1/-1}
+    .ns-scope .ns-fields:has([name=org]) .ns-field>span:first-child{width:auto}
+    .ns-scope .ns-bar{padding-block:9px}
+    .ns-scope .wb-head{padding:0}
+    .ns-scope .wb-stamp{top:-39px;right:2px;transform:none;border-radius:4px;height:22px;border:1px solid #9bb8ee;font-size:12px}
+    .ns-scope .ns-bill .wb-field>span:first-child{width:72px}
+    .ns-scope .ns-bill .wb-field input{max-width:100%;padding-inline:4px}
+    .ns-scope .wb-field.wb-date{gap:2px}
+    .ns-scope .wb-field.wb-date input{font-size:12px;padding-inline:0}
+    .ns-scope .ns-lines table{min-width:0;table-layout:fixed}
+    .ns-scope .ns-lines tr>:first-child{width:36px;padding-inline:3px;text-align:center}
+    .ns-scope .ns-lines tr>:nth-child(2){width:42px;padding-inline:3px}
+    .ns-scope .ns-lines tr>:nth-child(3){width:70px;padding-inline:3px}
+    .ns-scope .ns-lines tr>:nth-child(4){width:auto;padding-inline:3px}
+    .ns-scope .ns-lines tr>:nth-child(5),.ns-scope .ns-lines tr>:nth-child(6){display:none}
+    .ns-scope .ns-lines tr>:nth-child(7){width:46px;padding-inline:4px;white-space:normal}
+    .ns-scope .ns-lines tfoot tr>td:last-child{width:auto}
+    .ns-scope .ns-lines td,.ns-scope .ns-lines th{font-size:12px;white-space:normal}
+    .ns-scope .ns-lines tfoot td:first-child,.ns-scope .ns-lines tfoot td:nth-child(2){display:none}
+    .ns-scope .ns-lines tfoot td:last-child{padding:5px}
+    .ns-scope .ns-body .ns-grid{max-height:40dvh}
+    .ns-scope .ns-bill .ns-bar{gap:6px}
+  }
+  @container store (max-width:330px){
+    .ns-scope .wb-field.wb-date{display:grid;grid-template-columns:1fr 16px 1fr}
+    .ns-scope .wb-field.wb-date span:first-child{grid-column:1/-1;text-align:left}
+  }
+
+  .ns-scope .ns-date{display:flex;align-items:center;flex:1;position:relative;min-width:0}
+  .ns-scope .ns-date input[type=date]:not(:focus){color:transparent}
+  .ns-scope .ns-date input:not(:focus)::-webkit-datetime-edit{opacity:0}
+  .ns-scope .ns-date:has(input:not(:focus))::after{content:attr(data-date);color:#27364b;position:absolute;left:7px;font-size:13px;pointer-events:none;white-space:nowrap}
+  .ns-scope .ns-date[data-date="请选择日期"]:after{color:#95a2b5!important}
+  .ns-scope .wb-date .ns-date input[type=date]{max-width:100%}
+  .ns-scope .ns-field:has(.ns-date) .ns-date{width:auto;text-align:left}
+  .ns-scope .ns-fields .ns-field>span.ns-date{width:auto}
+  .ns-scope .ns-bill .wb-date .ns-date{flex:1;min-width:0}
+  @container store (min-width:601px) and (max-width:900px){.ns-scope .ns-bill .wb-date .ns-date{max-width:164px}}
+  @container store (max-width:600px){.ns-scope .ns-fields .ns-combo,.ns-scope .ns-fields .ns-date{flex:0 0 28px}
+    .ns-scope .wb-date .ns-date:after{font-size:12px!important;left:4px!important}
+    .ns-scope .ns-fields .ns-date{width:100%}
+  }
   </style>`;
   view.innerHTML=style+'<section class="ns-scope"></section>';
   const el=q('.ns-scope');
@@ -536,14 +746,16 @@ window.mountNewstore = function(root, scene) {
   el.addEventListener('click',e=>{if(!q('.ns-back'))lastTrigger=e.target.closest('button')},true);
   let trigger=null, mode='', edited=false, pendingDates=false, focusedId='', mixedReasons=false;
   function close(){
+    const inBill=!!bill;const keepEdits=edited;
     q('.ns-back')?.remove();delete root.dataset.modal;
     [...el.children].forEach(c=>c.inert=false);
-    mode='';edited=false;pendingDates=false;guide();
+    mode='';edited=inBill&&keepEdits;pendingDates=false;if(!inBill)guide();
     if(trigger?.isConnected)trigger.focus({preventScroll:true});
     trigger=null;
   }
   const cancel=()=>btn('close','取消','','ns-light');
   function modal(name,content,buttons,width=500){
+    dismissCombo();
     if(!q('.ns-back'))trigger=lastTrigger||view.getRootNode().activeElement;
     q('.ns-back')?.remove();
     mode=name;edited=false;root.dataset.modal='1';
@@ -553,21 +765,22 @@ window.mountNewstore = function(root, scene) {
     first?.focus({preventScroll:true});
   }
   function guide(){
-    if(!isList) api.help('门店订购属性 · 新店配置',['点击「新店配置」维护全局 N 和 Y。开业日和最后一天均计入保护期，N 为 0 时只含开业当天。','查询商品可查看所属仓的白名单状态。开业前命中有效白名单，豁免每单下限、订购倍数和配送日上限。','保护期仅放大配送日上限，备货订货上限保持原值。可从「新店配额白名单」进入申请。']);
-    else api.help('新店配额白名单',['「新增申请」可批选仓库和商品，或下载 Excel 模板后导入。相同仓品的有效期不能重叠。','跨二级管理中心时按仓库归属分单。审批中的申请锁定，可查看 OA 或尝试撤回。','OA 审批通过且在有效期内才生效。提前终止后可返回商品订购属性核对。']);
+    if(!isList) api.help('门店订购属性 · 新店配置',['点击「新店配置」维护全局 N 和 Y。开业日和最后一天均计入保护期，N 为 0 时只含开业当天。','有效白名单商品在开业前豁免上限、下限和倍数。无开业日期时免配送日上限，是否豁免下限和倍数看门店状态。','保护期仅放大配送日上限，备货订货上限保持原值。可从「新店配额白名单」进入申请。']);
+    else api.help('新店配额白名单',['通过「配送 → 业务操作」进入新店配额白名单。点「新增申请」填写主单，再在商品明细中搜索和多选。','需要批量导入时，点「导入」打开弹窗下载模板。审批中可查看 OA 或尝试撤回。','OA 审批通过且在有效期内才生效。提前终止后可返回商品订购属性核对。']);
   }
   const finder=(name,title)=>'<div class="ns-find">'+input(name,'','value="'+esc(filters[name])+'"')+btn('find-'+name,'','search','ns-light','aria-label="选择'+title+'"')+'</div>';
   const selField=(name,title,arr)=>label(title,select(name,arr,filters[name],name==='white'?'全部':''));
   function render(){
+    dismissCombo();
     if(q('.ns-back'))close();
     guide();
     const toolbar=btn('query','查询','search')+(isList?
-      btn('clear','重置')+btn('add','新增申请','plus')+btn('import','导入','upload')+btn('template','下载模板','download')+btn('home','商品订购属性'):
+      btn('clear','重置')+btn('add','新增申请','plus')+btn('import','导入','upload'):
       btn('export','导出','download','',showEmpty?'disabled':'')+btn('attr-import','导入','upload')+btn('history','修改记录','','','disabled')+(wholesale?'':btn('config','新店配置','config')+btn('white','新店配额白名单','list')));
     const fields=isList?
-      label('申请单号',input('code','','value="'+esc(filters.code)+'"'))+selField('warehouse','仓库',whs)+label('商品档案',finder('product','商品档案'))+selField('state','审批状态',['制单','审批中','已通过','已驳回'])+selField('effect','生效状态',['未生效','生效中','已过期','已终止'])+label('生效日期',dt('date',filters.date||''))+selField('center','管理中心',Object.values(centers))+label('申请人',input('user','','value="'+esc(filters.user)+'"')):
+      label('申请单号',input('code','','value="'+esc(filters.code)+'"'))+label('配送中心',combo('list',filters.warehouse||''))+label('商品档案',finder('product','商品档案'))+selField('state','审批状态',['—','审批中','已通过','已驳回'])+selField('effect','生效状态',['未生效','生效中','已过期','已终止'])+label('生效日期',dt('date',filters.date||''))+selField('center','管理中心',Object.values(centers))+label('申请人',input('user','','value="'+esc(filters.user)+'"'))+selField('docState','单据状态',['制单','审核']):
       selField('org','组织',['示例管理中心',...Object.values(centers)])+label('门店',finder('store','门店'))+label('商品档案',finder('product','商品档案'))+label('商品类别',finder('category','商品类别'))+selField('stop','停购',['是','否'])+selField('split','拆零',['是','否'])+'<label class="ns-check ns-wide"><input name="diff" type="checkbox" '+(filters.diff?'checked':'')+'>仅查询主档差异配送单位商品</label>'+(wholesale?'':selField('white','是否白名单',['是','否']));
-    el.innerHTML='<div class="ns-bar">'+toolbar+'</div><div class="ns-fold"><span style="display:inline-flex;transform:rotate('+(collapsed?180:0)+'deg)">'+btn('fold','','up','ns-link','title="收起或展开查询条件"')+'</span>'+btn('more-filter',expanded?'收起筛选':'展开筛选','','ns-link ns-mini')+btn('fields','','config','ns-link','title="设置查询条件"')+'</div><form class="ns-fields" '+(collapsed?'hidden':'')+'>'+fields+'</form>'+(isList?'<div style="height:10px"></div>':'<div class="ns-tabs">'+btn('wholesale','批发订购属性','','ns-link '+(wholesale?'on':''))+btn('storetab','门店订购属性','','ns-link '+(wholesale?'':'on'))+'</div>')+'<div class="ns-content" style="display:contents"></div>';
+    el.innerHTML='<div class="ns-bar">'+toolbar+'<div class="ns-fold"><span style="display:inline-flex;transform:rotate('+(collapsed?180:0)+'deg)">'+btn('fold','','up','ns-link','title="收起或展开查询条件"')+'</span>'+btn('more-filter',expanded?'收起筛选':'展开筛选','','ns-link ns-mini')+btn('fields','','config','ns-link','title="设置查询条件"')+'</div></div><form class="ns-fields" '+(collapsed?'hidden':'')+'>'+fields+'</form>'+(isList?'<div style="height:10px"></div>':'<div class="ns-tabs">'+btn('wholesale','批发订购属性','','ns-link '+(wholesale?'on':''))+btn('storetab','门店订购属性','','ns-link '+(wholesale?'':'on'))+'</div>')+'<div class="ns-content" style="display:contents"></div>';
     el.querySelectorAll('.ns-tabs button').forEach(b=>b.classList.remove('ns-link','ns-btn'));
     q('.ns-fields').classList.toggle('expanded',expanded);
     for(const key of isList?['warehouse','code','state','effect']:['white','org','store','product']){
@@ -578,11 +791,11 @@ window.mountNewstore = function(root, scene) {
     content();
   }
   function query(){filters=Object.fromEntries(new FormData(q('.ns-fields')));page=0;showEmpty=false;render()}
-  const attr=p=>[p.id,p.name,...(wholesale?[]:[p.warehouse]),'普通商品',cat(p),baseUnit(p),p.unit,p.spec.split('×').at(-1),'否',split(p),p.min,p.multiple,p.base??'—','—',...(wholesale?[]:[api.white(p,p.warehouse)?'是':'否'])];
+  const attr=p=>[p.id,p.name,...(wholesale?[]:[p.warehouse]),'普通商品',cat(p),baseUnit(p),p.unit,p.spec.split('×').at(-1),'否',split(p),p.min,p.multiple,p.base??'—',...(wholesale?[]:[api.white(p,p.warehouse)?'是':'否']),'—'];
   function content(){
     const f=filters, match=(v,kw)=>!kw||String(v).includes(String(kw).trim());
-    const cols=isList?['申请单号','审批状态','生效状态','仓库','商品编码','商品名称','有效期起','有效期止','二级管理中心','申请人','申请时间','操作']:['商品编码','商品名称',...(wholesale?[]:['配送仓库']),'商品类型','商品类别','基本单位','配送单位','配送转换率','停购','拆零','每单订购下限','订购倍数','配送日订购上限','备货订货上限',...(wholesale?[]:['是否白名单'])];
-    if(isList)filtered=s.whites.filter(a=>match(a.id,f.code)&&match(a.warehouse,f.warehouse)&&match(a.pid+' '+lookup(a.pid)?.name,f.product)&&match(approval(a),f.state)&&(!f.effect||status(a)===f.effect)&&match(a.center||centers[a.warehouse],f.center)&&match(a.owner,f.user)&&(!f.date||(a.start<=f.date&&a.end>=f.date)));
+    const cols=isList?['申请单号','单据状态','审批状态','生效状态','配送中心','商品编码','商品名称','有效期起','有效期止','二级管理中心','申请人','申请时间','操作']:['商品编码','商品名称',...(wholesale?[]:['配送仓库']),'商品类型','商品类别','基本单位','配送单位','配送转换率','停购','拆零','每单订购下限','订购倍数','配送日订购上限',...(wholesale?[]:['是否白名单']),'备货订货上限'];
+    if(isList)filtered=s.whites.filter(a=>match(a.id,f.code)&&match(['制单','已驳回'].includes(a.status)?'制单':'审核',f.docState)&&match(a.warehouse,f.warehouse)&&match(a.pid+' '+lookup(a.pid)?.name,f.product)&&match(approval(a),f.state)&&(!f.effect||status(a)===f.effect)&&match(a.center||centers[a.warehouse],f.center)&&match(a.owner,f.user)&&(!f.date||(a.start<=f.date&&a.end>=f.date)));
     else {
       const warehouses=whs.filter(wh=>(!f.org||f.org==='示例管理中心'||f.org===centers[wh])&&(!f.store||wh===s.warehouse&&match(s.store,f.store)));
       filtered=showEmpty?[]:(wholesale?warehouses.slice(0,1):warehouses).flatMap(warehouse=>products.map(p=>({...p,warehouse})))
@@ -604,7 +817,7 @@ window.mountNewstore = function(root, scene) {
       if(a.status==='审批中')acts+=btn('oa','查看审批','','ns-link')+btn('withdraw','撤回','','ns-link');
       if(['制单','已驳回'].includes(a.status))acts+=btn('edit',a.status==='制单'?'编辑':'重新申请','','ns-link');
       if(a.status==='已通过'&&a.end>=today)acts+=btn('stop','提前终止','','ns-link ns-stop');
-      return '<tr class="'+(a.id===focusedId?'ns-current':'')+'" data-row="'+i+'"><td>'+btn('detail',a.id,'','ns-link')+'</td>'+cell(approval(a))+'<td>'+(a.status==='已通过'||a.status==='已终止'?chip(a):'—')+'</td>'+[a.warehouse,a.pid,lookup(a.pid)?.name,a.start,a.end,a.center||centers[a.warehouse],a.owner,a.time].map(cell).join('')+'<td>'+acts+'</td></tr>'
+      return '<tr class="'+(a.id===focusedId?'ns-current':'')+'" data-row="'+i+'"><td>'+btn('detail',a.id,'','ns-link')+'</td>'+cell(['制单','已驳回'].includes(a.status)?'制单':'审核')+cell(approval(a))+'<td>'+(a.status==='已通过'||a.status==='已终止'?chip(a):'—')+'</td>'+[a.warehouse,a.pid,lookup(a.pid)?.name,a.start,a.end,a.center||centers[a.warehouse],a.owner,a.time].map(cell).join('')+'<td>'+acts+'</td></tr>'
     });
     q('.ns-content').innerHTML=listTable(heads,body,isList?'ns-rows':wholesale?'ns-attr':'ns-attr ns-store-items')+'<div class="ns-foot">共 '+filtered.length+' 条　'+(count>1?btn('prev','上一页','','ns-link',page===0?'disabled':'')+(page+1)+' / '+count+btn('next','下一页','','ns-link',page+1>=count?'disabled':''):'')+'</div>';
     if(!isList)q('[data-ns="export"]').disabled=!filtered.length;
@@ -622,7 +835,7 @@ window.mountNewstore = function(root, scene) {
     const configField=(label,key,min,value,unit)=>'<label class="ns-field ns-settings"><span>'+label+'</span>'+input(key,'','type="number" min="'+min+'" step="1" value="'+value+'" required aria-describedby="ns-'+key+'-error"')+'<span>'+unit+'</span><span class="ns-inline" id="ns-'+key+'-error" role="alert"></span></label>';
     modal('新店配置',configField('新店保护期　开业日期 ＋','n',0,s.n,'天')+configField('配送日上限系数','y',1,s.y,'倍')+'<div class="ns-soft" id="ns-calc"></div>',cancel()+btn('save-config','保存','','ns-primary'));
     calc();
-    api.help('全局新店配置',['N 为非负整数，保护期含开业日及开业日＋N 天。Y 为不小于 1 的整数。','以审核时的开业日期判断。未维护开业日期时，已审核、已签约、已装修、已铺货按开业前处理。','保存后，可在门店订单切换新店阶段验证实际订购上限。']);
+    api.help('全局新店配置',['N 为非负整数，保护期含开业日及开业日＋N 天。Y 为不小于 1 的整数。','按审核时的开业日期和门店状态判断。有效白名单商品在无开业日期时不限制配送日订购上限，开业前状态还豁免下限和倍数。','保存后，可在门店订单切换新店阶段验证实际订购上限。']);
   }
   function calc(){
     const n=val('n'),y=val('y');
@@ -634,73 +847,205 @@ window.mountNewstore = function(root, scene) {
       valid=valid&&ok;
     }
     q('#ns-calc').hidden=!valid;
-    q('#ns-calc').textContent=valid?((+n===0?'仅开业当日为保护期。':'开业当日至开业后第 '+n+' 天（含）为保护期。')+'保护期内，有效白名单商品的配送日订购上限按原值的 ')+y+' 倍执行。每单订购下限、订购倍数和备货订货上限保持原值。':'保护期天数须为非负整数，上限系数须为正整数。';
+    if(valid){
+      const range=+n===0?'仅开业当天':'开业日至开业后第 '+n+' 天（含）';
+      q('#ns-calc').innerHTML='<div><b>无开业日期</b>　有效白名单商品不限制配送日订购上限。</div>'+
+       '<div><b>开业前</b>　有效白名单商品免上限、下限和倍数限制。未填开业日期时，按门店状态判断是否开业。</div>'+
+       '<div><b>开业后</b>　'+range+'，有效白名单商品的配送日订购上限按原值的 '+y+' 倍执行，下限和倍数不变。</div>'+
+       '<div>单店专项上限优先。备货订货上限不变。</div>';
+    }
     return valid
   }
   function detail(a){
     const group=s.whites.filter(x=>x.id===a.id);
     const history=s.events.filter(x=>x.type==='白名单'&&x.id===a.id);
     const timeline=history.length?'<b>审批记录</b>'+listTable(['提交时间','状态','审批意见','申请原因'],history.map(h=>'<tr>'+[h.at,h.status,h.note||'—',h.items?.[0]?.reason||'—'].map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>')):'';
-    modal('白名单申请详情','<div class="ns-meta"><b>'+esc(a.id)+'</b><span>申请人　'+esc(a.owner)+'</span><span>申请时间　'+esc(a.time)+'</span><span>所属中心　'+esc(a.center||centers[a.warehouse])+'</span>'+(a.from?'<span>原单号　'+esc(a.from)+'</span>':'')+'</div>'+listTable(['仓库','商品编码','商品名称','有效期起','有效期止','状态'],group.map(x=>'<tr><td>'+esc(x.warehouse)+'</td><td>'+esc(x.pid)+'</td><td>'+esc(lookup(x.pid)?.name)+'</td><td>'+esc(x.start)+'</td><td>'+esc(x.end)+'</td><td>'+chip(x)+'</td></tr>'))+'<div class="ns-meta">申请原因　'+esc(a.reason||'—')+'</div>'+(a.note?'<div class="ns-meta">审批意见　'+esc(a.note)+'</div>':'')+group.filter(x=>x.stopReason).map(x=>'<div class="ns-meta">终止记录　'+esc(x.pid+'　终止人 '+(x.stopBy||'—')+'　'+x.stopTime+'　'+x.stopReason)+'</div>').join('')+timeline,btn('close','关闭','','ns-light')+(a.status==='审批中'?btn('oa','查看审批','','ns-primary'):'')+(['已驳回','制单'].includes(a.status)?btn('edit',a.status==='已驳回'?'重新申请':'编辑','','ns-primary'):''),820)
+    modal('白名单申请详情','<div class="ns-meta"><b>'+esc(a.id)+'</b><span>申请人　'+esc(a.owner)+'</span><span>申请时间　'+esc(a.time)+'</span><span>所属中心　'+esc(a.center||centers[a.warehouse])+'</span>'+(a.from?'<span>原单号　'+esc(a.from)+'</span>':'')+'</div>'+listTable(['配送中心','商品编码','商品名称','有效期起','有效期止','状态'],group.map(x=>'<tr><td>'+esc(x.warehouse)+'</td><td>'+esc(x.pid)+'</td><td>'+esc(lookup(x.pid)?.name)+'</td><td>'+esc(x.start)+'</td><td>'+esc(x.end)+'</td><td>'+chip(x)+'</td></tr>'))+'<div class="ns-meta">申请原因　'+esc(a.reason||'—')+'</div>'+(a.note?'<div class="ns-meta">审批意见　'+esc(a.note)+'</div>':'')+group.filter(x=>x.stopReason).map(x=>'<div class="ns-meta">终止记录　'+esc(x.pid+'　终止人 '+(x.stopBy||'—')+'　'+x.stopTime+'　'+x.stopReason)+'</div>').join('')+timeline,btn('close','关闭','','ns-light')+(a.status==='审批中'?btn('oa','查看审批','','ns-primary'):'')+(['已驳回','制单'].includes(a.status)?btn('edit',a.status==='已驳回'?'重新申请':'编辑','','ns-primary'):''),820)
   }
-  function editor(base=null,imported=null){
-    oldId=base?.id||'';
-    original=base?.from||'';
-    edit=imported|| (base?s.whites.filter(a=>a.id===base.id).map(({warehouse,pid,start,end})=>({warehouse,pid,start,end})):[]);
-    mixedReasons = new Set(edit.map(row=>row.reason)).size>1;
-    const first=edit[0], init=first?[]:[s.warehouse];
-    date1=first?.start||today;date2=first?.end||until;reasons=base?.reason||first?.reason||'';
-    pendingDates=false;
-    const checks=(name,opts,pre)=>'<div class="ns-choices">'+opts.map(([id,text])=>'<label class="ns-check"><input type="checkbox" name="'+name+'" value="'+esc(id)+'" '+(pre.includes(id)?'checked':'')+'>'+esc(text)+'</label>').join('')+'</div>';
-    const dateControls='<div class="ns-select-date">'+dt('start',date1)+' 至 '+dt('end',date2)+btn('append','添加明细','plus')+btn('batch','应用到所选行','','ns-light','hidden')+'</div>';
-    const choices=(text,body)=>'<div class="ns-field"><span>'+text+'：</span>'+body+'</div>';
-    modal(base?'编辑白名单申请':'新增白名单申请',
-      (base?.note?'<div class="ns-meta ns-red">驳回原因　'+esc(base.note)+'</div>':'')+
-      btn('toggle-entry','展开选品','','ns-light ns-entry-toggle','hidden')+'<div class="ns-entry">'+choices('仓库',checks('wh',whs.map(x=>[x,x]),init))+
-      choices('商品',checks('pid',products.map(p=>[p.id,p.name]),[]))+
-      '</div>'+choices('有效期',dateControls)+
-      label(mixedReasons?'新增行原因':'申请原因','<textarea name="reason" maxlength="300" placeholder="请输入申请原因">'+esc(reasons)+'</textarea>')+
-      '<div class="ns-preview"></div>',cancel()+btn('draft','保存制单','','ns-light')+btn('submit','提交审批','','ns-primary'),mixedReasons?1000:880);
-    preview();
-    api.help('批量申请白名单',['勾选仓库与商品，设置日期后添加明细。修改已有明细可直接改行内日期，或勾选后点击「应用到所选行」。','同一仓品的有效期含起止日，不能与已通过或审批中记录重叠。跨中心或申请原因不同会拆单。','提交审批后内容锁定。撤回成功可以编辑，驳回后重新申请保留审批记录。']);
+  const dcRows=whs.map((name,i)=>({id:'DC0'+(i+1),name,group:centers[name]}));
+  const skuRows=products.map(p=>({...p,barcode:'6900000'+p.id}));
+  let bill=null,importRows=[],menu=null,unfolded=true;
+  const searchList=(type)=>type==='sku'?skuRows:dcRows;
+  const selectKey=(type)=>type==='sku'?'goods':'centers';
+  const ident=(type)=>type==='sku'?'pid':'dc';
+  const purpose=type=>type==='sku'?'商品':'配送中心';
+  const selected=(type)=>type==='list'?(val('warehouse')?dcRows.filter(d=>d.name===val('warehouse')).map(x=>x.id):[]):bill[selectKey(type)];
+  function combo(type,value=''){
+    const name=type==='list'?'warehouse':type+'Query';
+    return '<div class="ns-find ns-combo" data-combo="'+type+'">'+input(name,type==='sku'?'输入商品代码、名称或条码':type==='list'?'请输入或选择':'输入配送中心代码或名称','autocomplete="off" aria-label="'+purpose(type)+'" role="combobox" aria-expanded="false" aria-haspopup="listbox" value="'+esc(value)+'"')+btn('open-'+type,'','search','ns-light','aria-label="选择'+purpose(type)+'"')+'</div>'
   }
-  const checks=name=>qa('input[name="'+name+'"]:checked').map(e=>e.value);
-  const groupKey=a=>JSON.stringify([centers[a.warehouse],mixedReasons?a.reason:val('reason')]);
-  function preview(checked=edit.map((a,i)=>String(i))){
-    const groups=new Set(edit.map(groupKey)),all=checked.length===edit.length;
-    q('[data-ns=batch]').hidden=!edit.length;
-    q('[data-ns=toggle-entry]').hidden=!edit.length;
-    q('.ns-entry').classList.toggle('folded',!!edit.length);
-    q('[data-ns=toggle-entry]').textContent='展开选品';
-    const [prevX,prevY]=[q('.ns-preview .ns-grid')?.scrollLeft||0,q('.ns-preview .ns-grid')?.scrollTop||0];
-    const detailRows=edit.map((a,i)=>'<tr data-nrow="'+i+'"><td><input type="checkbox" name="selected" value="'+i+'" aria-label="选择第'+(i+1)+'行" '+(checked.includes(String(i))?'checked':'')+'></td><td>'+esc(a.warehouse)+'</td><td>'+esc(lookup(a.pid)?.name)+'</td><td>'+dt('rowStart',a.start)+'</td><td>'+dt('rowEnd',a.end)+'</td><td>'+esc(centers[a.warehouse])+'</td>'+(mixedReasons?'<td class="ns-multi-reason">'+esc(a.reason)+'</td>':'')+'<td>'+btn('remove','移除','','ns-link ns-stop')+'</td></tr>');
-    const cols=['<input type="checkbox" name="allRows" aria-label="选择所有明细" '+(all?'checked':'')+'>','仓库','商品','有效期起','有效期止','二级管理中心',...(mixedReasons?['申请原因']:[]),'操作'];
-    q('.ns-preview').innerHTML='<div class="ns-meta"><b>申请明细（'+edit.length+'）</b>'+(groups.size>1?'<span class="ns-blue">按仓库归属'+(mixedReasons?'和申请原因':'')+'拆分为 '+groups.size+' 张申请单</span>':'')+'<span class="ns-date-hint"></span></div>'+(edit.length?listTable(cols,detailRows):'<div class="ns-soft">请选择仓库和商品后添加明细</div>');
-    q('.ns-preview .ns-grid')?.scrollTo(prevX,prevY);
-    q('.ns-error').textContent='';dateHint();
+  function syncBill(){
+    if(!bill)return;
+    for(const field of ['start','end','reason'])if(q('[name='+field+']'))bill[field]=val(field);
   }
-  function dateHint(){
-    const hint=q('.ns-date-hint');if(!hint)return;
-    const chosen=checks('selected').length;
-    if(q('[name=allRows]')){q('[name=allRows]').checked=chosen===edit.length;q('[name=allRows]').indeterminate=chosen>0&&chosen<edit.length}
-    hint.className='ns-date-hint '+(pendingDates?'ns-red':'');
-    hint.textContent=pendingDates?'上方日期已修改，请应用到所选行或添加新明细':edit.length?'已选 '+chosen+' 行，提交以明细日期为准':'';
+  function centersText(ids){return dcRows.filter(d=>ids.includes(d.id)).map(d=>d.name).join('、')}
+  function updateBill(){
+    if(!bill)return;
+    const field=q('[name=dcQuery]'),dcList=centersText(bill.centers);
+    if(field&&menu?.type!=='dc'){field.value=dcList;field.title=dcList}
+    const names=dcRows.filter(d=>bill.centers.includes(d.id)).map(d=>d.group).join('、');
+    q('[name=orgName]').value=names;q('[name=orgName]').title=names;
+    q('.ns-split-info').textContent=bill.centers.length>1?'按配送中心生成 '+bill.centers.length+' 张申请单':'';
+    const rows=bill.goods.map(lookup);
+    q('.ns-lines tbody').innerHTML=rows.map((p,i)=>'<tr data-pid-row="'+p.id+'"><td>'+(i+1)+'</td><td>'+btn('del-line','移除','','ns-link ns-stop','data-code="'+p.id+'" aria-label="移除'+esc(p.name)+'"')+'</td>'+[p.id,p.name,'6900000'+p.id,p.spec,p.unit].map(t=>'<td>'+esc(t)+'</td>').join('')+'</tr>').join('');
+    q('.ns-blank-row').hidden=!!rows.length;
+    q('.ns-count').textContent='共 '+rows.length+' 种商品';
+    q('.ns-chosen').textContent='已选 '+rows.length+' 件';
+    q('.ns-chosen').disabled=!rows.length;
   }
+  function dismissCombo(){
+    if(!menu)return;
+    const {field,type,original}=menu;
+    menu.box.remove();menu=null;if(q('.ns-blank-row'))q('.ns-blank-row').hidden=!!bill?.goods.length;
+    field.setAttribute('aria-expanded','false');field.removeAttribute('aria-activedescendant');
+    if(type==='dc'&&bill)field.value=centersText(bill.centers);
+    if(type==='sku')field.value='';
+    if(type==='list'&&field.value.trim()===''&&original&&field.dataset.restore==='yes')field.value=original;
+  }
+  function positionMenu(){
+    if(!menu)return;
+    const {box,field,type}=menu;
+    const ref=field.closest('.ns-combo').getBoundingClientRect(),outer=el.getBoundingClientRect();
+    const w=Math.min(Math.max(ref.width,type==='sku'?378:300),outer.width-16);
+    const left=Math.min(Math.max(8,ref.left-outer.left),outer.width-w-8);
+    const down=outer.bottom-ref.bottom-9,up=ref.top-outer.top-9;
+    const above=down<177&&up>down;
+    Object.assign(box.style,{width:w+'px',left:left+'px',top:above?'auto':(ref.bottom-outer.top+3)+'px',bottom:above?(outer.bottom-ref.top+3)+'px':'auto',maxHeight:Math.max(75,Math.min(277,above?up:down))+'px'});
+  }
+  function matchesSearch(t,term){
+    let key=term.trim().toLowerCase();
+    return [t.name,t.id,t.barcode,t.group,t.spec].some(f=>String(f||'').toLowerCase().includes(key))
+  }
+  function paintOptions(reset=true){
+    if(!menu)return;
+    let {type,field,box}=menu;const key=ident(type);
+    const ids=selected(type);
+    menu.rows=searchList(type).filter(o=>matchesSearch(o,field.value));
+    if(reset)menu.index=0;
+    const y=reset?0:box.scrollTop;
+    box.innerHTML=menu.rows.map((o,i)=>'<button type="button" role="option" tabindex="-1" aria-selected="'+ids.includes(o.id)+'" class="ns-option '+(menu.index===i?'ns-hot':'')+'" id="opt-'+o.id+'" data-'+key+'="'+o.id+'"><span><b>'+o.id+'</b>　'+esc(o.name)+'<small>'+esc(type==='sku'?'条码　'+o.barcode:o.group)+'</small></span>'+(ids.includes(o.id)?'<b>✓</b>':'')+'</button>').join('')||'<div class="ns-none">没有匹配的'+purpose(type)+'</div>';
+    if(menu.rows.length)field.setAttribute('aria-activedescendant','opt-'+menu.rows[menu.index].id);
+    positionMenu();box.scrollTop=y;if(q('.ns-blank-row'))q('.ns-blank-row').hidden=true;
+  }
+  function openCombo(field,fromInput=false){
+    const type=field.closest('[data-combo]').dataset.combo;
+    if(menu?.field===field){if(fromInput)paintOptions();return}
+    dismissCombo();
+    const box=document.createElement('div');box.className='ns-options';box.id='ns-options';
+    box.setAttribute('role','listbox');box.setAttribute('aria-multiselectable',String(type!=='list'));
+    menu={type,field,box,index:0,original:field.value};
+    if(!fromInput&&type!=='sku'){field.value='';field.dataset.restore='yes'}
+    field.setAttribute('aria-controls',box.id);field.setAttribute('aria-expanded','true');
+    box.onmousedown=e=>e.preventDefault();
+    el.appendChild(box);paintOptions();
+  }
+  function choose(id){
+    if(!menu)return;
+    const {type,field}=menu;
+    const entry=searchList(type).find(t=>t.id===id);if(!entry)return;
+    if(type==='list'){
+      field.dataset.restore='no';field.value=entry.name;dismissCombo();return;
+    }
+    const key=selectKey(type);const exists=bill[key].includes(id);
+    bill[key]=exists?bill[key].filter(x=>x!==id):[...bill[key],id];edited=true;
+    q('.ns-bill .ns-error').textContent='';updateBill();field.focus({preventScroll:true});paintOptions(false);
+    if(field.value)field.select();if(type==='dc'&&(el.clientWidth<=600||bill.centers.length===dcRows.length)){dismissCombo()}
+  }
+  function pickDialog(type,chosen=false){
+    dismissCombo();syncBill();
+    const current=selected(type).slice();
+    const goods=type==='sku';
+    const heading='选择'+purpose(type);
+    const cols=goods?['商品代码','条码','商品名称','规格','配送单位']:['配送中心代码','配送中心名称','二级管理中心'];
+    modal(heading,'<div class="ns-pick-tools">'+input('pickKey',goods?'请输入商品代码、名称或条码':'请输入配送中心代码或名称')+btn('pickQuery','查询','search')+'</div><div class="ns-pick-tab"><button type="button" data-panel-mode="all">选择列表</button><button type="button" data-panel-mode="checked">已选列表</button></div><div class="ns-option-table"></div><div class="ns-option-count"></div>',cancel()+btn('pickOk','确定','','ns-primary'),goods?840:650);
+    const node=q('.ns-dialog');
+    let ids=current, displayed=[];
+    function table(){
+      displayed=searchList(type).filter(t=>(!chosen||ids.includes(t.id))&&matchesSearch(t,val('pickKey')));
+      const all=displayed.length&&displayed.every(t=>ids.includes(t.id));
+      const checkAll='<input type="checkbox" name="pickAll" aria-label="全选当前结果" '+(all?'checked':'')+'>';
+      const rows=displayed.map(o=>'<tr class="'+(ids.includes(o.id)?'ns-mark':'')+'"><td><input type="checkbox" name="pickOne" value="'+o.id+'" aria-label="'+esc(o.name)+'" '+(ids.includes(o.id)?'checked':'')+'></td>'+(goods?[o.id,o.barcode,o.name,o.spec,o.unit]:[o.id,o.name,o.group]).map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>');
+      q('.ns-option-table').innerHTML=listTable([checkAll,...cols],rows);
+      q('.ns-option-count').textContent='已选 '+ids.length+' 条';
+      q('[data-panel-mode=checked]').textContent='已选列表（'+ids.length+'）';
+      qa('[data-panel-mode]').forEach(t=>t.classList.toggle('on',(t.dataset.panelMode==='checked')===chosen));
+      q('[name=pickAll]').indeterminate=!!displayed.some(t=>ids.includes(t.id))&&!all;
+    }
+    node.oninput=e=>{if(e.target.name==='pickKey')table()};
+    node.onchange=e=>{
+      const t=e.target;if(!['pickOne','pickAll'].includes(t.name))return;
+      const selection=t.name==='pickAll'?displayed.map(x=>x.id):[t.value];
+      ids=t.checked?[...new Set([...ids,...selection])]:ids.filter(x=>!selection.includes(x));table()
+    };
+    node.onclick=e=>{
+      const b=e.target.closest('button');if(!b)return;
+      if(b.dataset.panelMode){e.stopPropagation();chosen=b.dataset.panelMode==='checked';q('[name=pickKey]').value='';table();return}
+      if(b.dataset.ns==='pickQuery'){e.stopPropagation();table();return}
+      if(b.dataset.ns==='pickOk'){e.stopPropagation();close();bill[selectKey(type)]=ids;edited=true;updateBill();q('.ns-bill .ns-error').textContent='';}
+    };
+    table();
+  }
+  function editor(base=null,resume=null){
+    dismissCombo();if(q('.ns-back'))close();
+    oldId=base?.id||resume?.oldId||'';
+    const docRows=base?s.whites.filter(a=>a.id===oldId):[];
+    bill=resume||{oldId,centers:dcRows.filter(w=>docRows.some(row=>row.warehouse===w.name)).map(w=>w.id),goods:[...new Set(docRows.map(a=>a.pid))],start:base?.start||today,end:base?.end||until,reason:base?.reason||'',note:base?.note||''};
+    edited=!!resume?.edited;
+    const searchField=combo('dc');
+    const id=esc(oldId||'保存后生成');
+    const field=(name,html,required=false,cls='')=>'<div class="wb-field '+cls+'"><span>'+(required?'<i>*</i>':'')+name+'：</span>'+html+'</div>';
+    const read=value=>'<input value="'+esc(value)+'" disabled>';
+    el.innerHTML='<section class="ns-bill"><div class="ns-bar">'+btn('draft','保存','','')+btn('submit','审核','','')+btn('bill-back','返回')+'<div class="ns-fold">'+btn('bill-fold','','up','ns-link','title="收起或展开基本信息"')+'</div></div>'+
+      '<div class="ns-tabs wb-tabs">'+btn('base-tab','基本信息','','on')+btn('info-tab','其他信息')+'</div>'+
+      '<div class="wb-head"><div class="wb-main">'+field('配送中心',searchField,true)+field('有效期',dt('start',bill.start)+'<span class="wb-dash">至</span>'+dt('end',bill.end),true,'wb-date')+field('申请原因','<input maxlength="300" type="text" name="reason" aria-label="申请原因" placeholder="请输入" value="'+esc(bill.reason)+'">',false,'wb-reason')+'</div>'+
+      '<div class="wb-other" hidden>'+field('申请单号',read(id))+field('二级管理中心','<input name="orgName" disabled>')+field('申请人',read('李明'))+'</div><span class="wb-stamp">制单</span></div>'+
+      '<div class="wb-error ns-error" role="alert">'+(bill.note?'驳回原因　'+esc(bill.note):'')+'</div>'+
+      '<div class="wb-tools"><b>商品明细</b>'+btn('open-sku','添加商品','plus')+btn('chosen','已选 0 件','','ns-link ns-chosen')+'<span class="ns-split-info"></span></div>'+
+      '<div class="ns-grid ns-lines"><table><thead><tr><th>序号</th><th>操作</th><th>商品代码</th><th>商品名称</th><th>条码</th><th>规格</th><th>配送单位</th></tr></thead><tbody></tbody><tfoot><tr><td></td><td></td><td colspan="5">'+combo('sku')+'</td></tr></tfoot></table><div class="ns-blank-row">请在明细行输入商品代码、名称或条码</div></div><div class="ns-foot ns-count"></div></section>';
+    qa('.wb-tabs button').forEach(b=>b.classList.remove('ns-btn'));
+    updateBill();api.route('whitelist',oldId,'editor');
+    api.help('新店配额白名单申请',['在基本信息中搜索配送中心，设置整单有效期，申请原因选填。','在商品明细空白行输入商品代码、名称或条码，下拉可连续多选。也可点添加商品，在选择列表中批量操作。','点击保存保留制单，点击审核提交 OA。多配送中心按中心分别生成申请单。']);
+  }
+  function writeBills(d,submit){
+    const list=new Map();
+    for(const row of d){
+      const {warehouse,pid,start,end}=row,center=centers[warehouse],reason=(row.reason||'').trim();
+      const k=JSON.stringify([warehouse,start,end,reason]);
+      if(!list.has(k))list.set(k,{id:oldId&&!list.size?oldId:api.id('MD'),time:api.time()});
+      list.get(k).rows??=[];list.get(k).rows.push({...row,center,reason,id:list.get(k).id,time:list.get(k).time,status:submit?'审批中':'制单',owner:'李明',note:'',from:''})
+    }
+    const created=[...list.values()].flatMap(g=>g.rows);
+    if(oldId&&!s.whites.some(x=>x.id===oldId&&['制单','已驳回'].includes(x.status)))return err('申请状态已更新，请刷新后查看');
+    for(const g of list.values())if(submit)s.events.unshift({id:g.id,type:'白名单',at:g.time,status:'审批中',elapsed:null,items:structuredClone(g.rows)});
+    const ids=[...list.values()].map(g=>g.id);
+    s.focus=focusedId=created[0].id;s.whites=created.concat(s.whites.filter(x=>x.id!==oldId));filters={};page=0;
+    bill=null;edited=false;oldId='';render();api.route('whitelist');api.commit();
+    message((submit?'已提交审批':'已保存')+'，共 '+ids.length+' 张申请单　'+ids.join('、'))
+  }
+  function save(submit){
+    syncBill();dismissCombo();
+    if(!bill.centers.length){err('请选择配送中心');return}
+    if(!bill.goods.length){err('请在商品明细中选择商品');return}
+    const d=bill.centers.flatMap(id=>bill.goods.map(pid=>({warehouse:dcRows.find(v=>v.id===id).name,pid,start:bill.start,end:bill.end,reason:bill.reason})));
+    const problem=validate(d);if(problem)return err(problem);
+    writeBills(d,submit)
+  }
+
   const isDate=d=>/^\d{4}-\d\d-\d\d$/.test(d)&&d>='1900-01-01'&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
   function validate(d,fromFile=false){
-    if(!d.length)return '请先添加仓库和商品明细';
+    if(!d.length)return '请选择配送中心和商品';
     const problems=[];
     for(let i=0;i<d.length;i++){
       const a=d[i], pre=(fromFile?'Excel 第 '+a.line:'明细第 '+(i+1))+' 行　';
       const fields=[];
-      if(!a.warehouse)fields.push('仓库不能为空');
-      else if(!whs.includes(a.warehouse))fields.push('仓库不存在或无权限（'+a.warehouse+'）');
+      if(!a.warehouse)fields.push('配送中心不能为空');
+      else if(!whs.includes(a.warehouse))fields.push('配送中心不存在或无权限（'+a.warehouse+'）');
       if(!a.pid)fields.push('商品编码不能为空');
       else if(!lookup(a.pid))fields.push('商品编码无效或无权限（'+a.pid+'）');
       if(!isDate(a.start))fields.push('有效期起无效，请填年-月-日');
       if(!isDate(a.end))fields.push('有效期止无效，请填年-月-日');
       if(isDate(a.start)&&isDate(a.end)&&a.start>a.end)fields.push('有效期止不能早于有效期起');
-      if(fromFile&&!a.reason?.trim())fields.push('申请原因不能为空');
+      
       if(fromFile&&a.reason?.length>300)fields.push('申请原因不能超过 300 字');
       if(fields.length){problems.push(pre+fields.join('，'));continue}
       const same=b=>a.warehouse===b.warehouse&&a.pid===b.pid&&a.start<=b.end&&a.end>=b.start;
@@ -710,40 +1055,6 @@ window.mountNewstore = function(root, scene) {
     }
     return problems.join('\n')
   }
-  function applyDates(){
-    const chosen=checks('selected');
-    if(!chosen.length)return err('请勾选要修改有效期的明细');
-    const next=edit.map((row,i)=>chosen.includes(String(i))?{...row,start:val('start'),end:val('end')}:row);
-    const problem=validate(next);if(problem)return err(problem);
-    edit=next;pendingDates=false;date1=val('start');date2=val('end');edited=true;
-    preview(chosen);message('已更新 '+chosen.length+' 行有效期')
-  }
-  function append(){
-    const warehouses=checks('wh'),pids=checks('pid');
-    if(!warehouses.length||!pids.length)return err('请至少选择一个仓库和一个商品');
-    if(mixedReasons&&!val('reason'))return err('请填写新增行原因');
-    const d=edit.concat(warehouses.flatMap(warehouse=>pids.map(pid=>({warehouse,pid,start:val('start'),end:val('end'),reason:val('reason')}))));
-    const e=validate(d);if(e)return err(e);
-    edit=d;date1=val('start');date2=val('end');pendingDates=false;edited=true;
-    preview();qa('input[name="pid"]').forEach(x=>x.checked=false);
-  }
-  function save(submit){
-    if(q('input[name=pid]:checked'))return err('还有已勾选的商品，请先点击「添加明细」或取消勾选');
-    if(pendingDates)return err('上方有效期尚未应用，请核对明细并点击「应用到所选行」');
-    const e=validate(edit);if(e)return err(e);
-    const reason=val('reason');if(!mixedReasons&&!reason)return err('请填写申请原因');
-    if(oldId&&!s.whites.some(x=>x.id===oldId&&['制单','已驳回'].includes(x.status)))return err('申请状态已更新，请关闭并刷新列表');
-    const groups=new Map(), created=edit.map(row=>{
-      const {warehouse,pid,start,end}=row,center=centers[warehouse],key=groupKey(row);
-      if(!groups.has(key))groups.set(key,{id:oldId&&!groups.size?oldId:api.id('MD'),time:api.time()});
-      return {...groups.get(key),warehouse,center,pid,start,end,reason:mixedReasons?row.reason:reason,status:submit?'审批中':'制单',owner:'李明',note:'',from:original}
-    });
-    const ids=[...groups.values()].map(g=>g.id);
-    if(submit) for(const id of ids){const lines=created.filter(x=>x.id===id);s.events.unshift({id,type:'白名单',at:lines[0].time,status:'审批中',elapsed:null,items:structuredClone(lines)})}
-    if(submit)s.focus=created[0].id;
-    focusedId=created[0].id;s.whites=created.concat(s.whites.filter(x=>x.id!==oldId));filters={};page=0;
-    api.commit();render();message((submit?'已提交审批':'已保存')+'，共 '+ids.length+' 张申请单　'+ids.join('、'))
-  }
   function withdraw(){
     if(api.withdraw('白名单',active.id)){render();message('已撤回，可修改后重新提交')}
     else message('OA 当前不允许撤回或审批状态已变化，请刷新后查看')
@@ -751,16 +1062,23 @@ window.mountNewstore = function(root, scene) {
   function stop(){
     if(!val('reason'))return err('请填写终止原因');
     if(active.status!=='已通过'||active.end<today)return err('当前记录不可终止');
-    active.status='已终止';active.stopBy='李明';active.stopTime=api.time();active.stopReason=val('reason');api.commit();render();message('该仓库商品已终止')
+    active.status='已终止';active.stopBy='李明';active.stopTime=api.time();active.stopReason=val('reason');api.commit();render();message('该配送中心的商品已终止')
   }
   function fileDialog(){
-    modal('导入白名单','<div class="ns-meta">'+btn('template','下载模板','download','ns-link')+'<span>按模板填写仓库、商品编码、有效期和申请原因。按仓库所属管理中心与申请原因分别生成申请。</span></div><input type="file" accept=".xlsx,.csv" name="sheet" style="height:auto;padding:10px">',cancel()+btn('read','导入','','ns-primary'),550);
+    importRows=[];
+    modal('导入新店配额白名单','<div class="ns-meta">'+btn('template','下载模板','download','ns-link')+'<span>请按模板填写配送中心、商品编码和有效期，申请原因选填。</span></div><div class="ns-import-file">'+btn('chooseSheet','选择文件','','ns-light')+'<span class="ns-file-name">未选择文件</span><input type="file" hidden name="sheet" accept=".xlsx,.csv"></div>',cancel()+btn('read','导入','','ns-primary'),570)
+  }
+  function previewImport(data){
+    importRows=data;
+    const count=new Set(data.map(x=>JSON.stringify([x.warehouse,x.start,x.end,x.reason||'']))).size;
+    const body=listTable(['配送中心','有效期起','有效期止','申请原因','商品编码','商品名称'],data.map(i=>'<tr>'+[i.warehouse,i.start,i.end,i.reason||'—',i.pid,lookup(i.pid).name].map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>'));
+    modal('确认导入','<section class="ns-import-preview">按配送中心、有效期和申请原因生成 '+count+' 张制单申请，共 '+data.length+' 条商品明细。'+body+'</section>',cancel()+btn('confirm-import','确认导入','','ns-primary'),870)
   }
   function download(data,name){
     const u=URL.createObjectURL(data),link=document.createElement('a');link.href=u;link.download=name;el.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)
   }
   function csv(data,name){download(new Blob(['\uFEFF'+data.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n')],{type:'text/csv;charset=utf-8;'}),name+'.csv')}
-  const template=[['仓库','商品编码','有效期起','有效期止','申请原因'],[whs[0],'100002',today,until,'开业陈列'],[whs[1],'100003',today,until,'开业陈列']];
+  const template=[['配送中心','商品编码','有效期起','有效期止','申请原因'],[whs[0],'100002',today,until,'开业陈列'],[whs[1],'100003',today,until,'开业陈列']];
   async function parseFile(){
     const file=q('[name=sheet]').files[0];if(!file)return err('请选择要导入的文件');
     try{
@@ -768,11 +1086,12 @@ window.mountNewstore = function(root, scene) {
       const fileControl=q('[name=sheet]');
       const data=await fileRows(file);
       if(!fileControl.isConnected)return;
+      if(data[0]?.[0]==='仓库')data[0][0]='配送中心';
       if(!data.length||!template[0].every((k,i)=>data[0][i]===k))throw Error('文件列名不符，请按下载模板填写');
       const asDate=x=>/^\d{5}$/.test(x)?new Date((+x-25569)*86400000).toISOString().slice(0,10):String(x||'').replaceAll('/','-');
       const imported=data.slice(1).map((r,i)=>({warehouse:r[0]||'',pid:r[1]||'',start:asDate(r[2]),end:asDate(r[3]),reason:r[4]||'',line:r.line||i+2})).filter(r=>r.warehouse||r.pid||r.start||r.end||r.reason);
       oldId='';const e=validate(imported,true);if(e)return err(e);
-      editor(null,imported);edited=true
+      previewImport(imported)
     }catch(e){err(e.message||'文件读取失败，请使用下载模板')}
   }
   function importAttributes(){
@@ -805,22 +1124,39 @@ window.mountNewstore = function(root, scene) {
   }
   el.oninput=e=>{
     const t=e.target;
+    if(t.type==='date'&&t.closest('.ns-date'))t.closest('.ns-date').dataset.date=t.value||'请选择日期';
+    if(t.matches('.ns-combo input')){t.dataset.restore='no';openCombo(t,true);return}
+    if(bill&&!t.closest('.ns-dialog')){
+      syncBill();edited=true;q('.wb-error').textContent='';return
+    }
     if(!t.closest('.ns-dialog'))return;
+    if(t.name==='sheet'&&q('.ns-file-name'))q('.ns-file-name').textContent=t.files[0]?.name||'未选择文件';
     q('.ns-error').textContent='';
     if(q('.ns-attribute-preview'))q('.ns-attribute-preview').replaceChildren();
     if(['n','y'].includes(t.name)){edited=val('n')!==String(s.n)||val('y')!==String(s.y);calc();return}
-    if(t.name==='selected'||t.name==='allRows'){
-      if(t.name==='allRows')qa('[name=selected]').forEach(c=>c.checked=t.checked);
-      dateHint();return
-    }
-    if(t.name==='start'||t.name==='end'){
-      pendingDates=edit.length>0&&(date1!==val('start')||date2!==val('end'));dateHint();
-    }
-    const row=t.closest('[data-nrow]');
-    if(row&&['rowStart','rowEnd'].includes(t.name))edit[+row.dataset.nrow][t.name==='rowStart'?'start':'end']=t.value;
-    if(q('.ns-preview')||mode==='提前终止')edited=true;
+    if(mode==='提前终止')edited=true;
   };
+  el.addEventListener('focusin',e=>{
+    if(e.target.matches('.ns-combo input'))openCombo(e.target);
+    else if(!e.target.closest('.ns-options'))dismissCombo();
+  });
+  el.addEventListener('pointerdown',e=>{
+    if(!e.target.closest('.ns-combo,.ns-options'))dismissCombo();
+  },true);
+  el.addEventListener('scroll',e=>{if(menu&&!menu.box.contains(e.target))positionMenu()},true);
   el.onkeydown=e=>{
+    if(menu){
+      if(e.isComposing)return;
+      if(e.key==='Escape'){e.preventDefault();e.stopPropagation();dismissCombo();return}
+      if(e.key==='Tab'){dismissCombo();return}
+      if(['ArrowUp','ArrowDown'].includes(e.key)&&menu.rows.length){
+        e.preventDefault();menu.index=(menu.index+(e.key==='ArrowUp'?-1:1)+menu.rows.length)%menu.rows.length;
+        paintOptions(false);q('.ns-hot')?.scrollIntoView({block:'nearest'});return
+      }
+      if(e.key==='Enter'){
+        e.preventDefault();if(menu.rows.length)choose(menu.rows[menu.index].id);return
+      }
+    }
     const dialog=q('.ns-dialog');
     if(dialog&&e.key==='Escape'){e.stopPropagation();e.preventDefault();closeDialog();return}
     if(dialog&&e.key==='Tab'){
@@ -834,12 +1170,15 @@ window.mountNewstore = function(root, scene) {
     if(e.key==='Enter'&&e.target.closest('.ns-fields')&&!e.target.closest('button')){e.preventDefault();query()}
   };
   el.onclick=e=>{
+    const choice=e.target.closest('.ns-option');
+    if(choice){choose(choice.dataset.pid||choice.dataset.dc);return}
+    if(e.target.matches('.ns-combo input')){openCombo(e.target);return}
     const b=e.target.closest('[data-ns]');if(!b)return;
     const tr=b.closest('[data-row]');if(tr){active=rows[+tr.dataset.row];focusedId=active.id}
     const a=b.dataset.ns;
     switch(a){
       case 'more-filter':expanded=!expanded;q('.ns-fields').classList.toggle('expanded',expanded);q('.ns-fields').hidden=false;b.textContent=expanded?'收起筛选':'展开筛选';break;
-      case 'toggle-entry':b.textContent=q('.ns-entry').classList.toggle('folded')?'展开选品':'收起选品';break;
+
       case 'fold':collapsed=!collapsed;q('.ns-fields').hidden=collapsed;b.parentElement.style.transform='rotate('+(collapsed?180:0)+'deg)';break;
       case 'fields':modal('设置查询条件','<div class="ns-choices">'+qa('.ns-fields label').map(l=>{let field=l.querySelector('[name]').name;return '<label class="ns-check"><input type="checkbox" name="field" value="'+field+'" '+(!l.hidden?'checked':'')+'>'+esc(l.querySelector('span')?.textContent.replace('：','')||l.textContent)+'</label>'}).join('')+'</div>',cancel()+btn('applyFields','确定','','ns-primary'));break;
       case 'applyFields':{
@@ -864,19 +1203,33 @@ window.mountNewstore = function(root, scene) {
       case 'next':page++;content();break;
       case 'edit':editor(active);break;
       case 'add':editor();break;
-      case 'append':append();break;
-      case 'batch':applyDates();break;
-      case 'remove':{
-        const deleted=+b.closest('[data-nrow]').dataset.nrow;
-        const selected=checks('selected').filter(k=>+k!==deleted).map(k=>String(+k>deleted?+k-1:+k));
-        edit.splice(deleted,1);edited=true;if(!edit.length)pendingDates=false;preview(selected);break
+      case 'open-list':{
+        const f=q('[name=warehouse]');f.focus();openCombo(f);break
       }
+      case 'open-dc':pickDialog('dc');break;
+      case 'open-sku':pickDialog('sku');break;
+      case 'chosen':pickDialog('sku',true);break;
+      case 'del-line':bill.goods=bill.goods.filter(k=>k!==b.dataset.code);edited=true;updateBill();q('.wb-error').textContent='';break;
+      case 'bill-fold':case 'base-tab':case 'info-tab':{
+        const head=q('.wb-head');
+        if(a==='bill-fold'){
+          head.hidden=!head.hidden;
+          b.style.transform=head.hidden?'rotate(180deg)':'';
+        }else{
+          head.hidden=false;q('[data-ns=bill-fold]').style.transform='';
+          q('.wb-main').hidden=a==='info-tab';q('.wb-other').hidden=a!=='info-tab';
+          qa('.wb-tabs button').forEach(x=>x.classList.toggle('on',x===b));
+        }break
+      }
+      case 'bill-back':if(!edited||confirm('当前单据尚未保存，确定放弃修改并返回列表？')){bill=null;edited=false;oldId='';render();api.route('whitelist')}break;
+      case 'chooseSheet':q('[name=sheet]').click();break;
+      case 'confirm-import':{const errText=validate(importRows,true);if(errText)return err(errText);close();writeBills(importRows,false);break;}
       case 'draft':case 'submit':save(a==='submit');break;
       case 'detail':detail(active);break;
       case 'oa':api.review('白名单',active.id);break;
       case 'withdraw':modal('撤回申请','确定撤回申请单 '+esc(active.id)+' 吗？',cancel()+btn('revoke','确定撤回','','ns-primary'));break;
       case 'revoke':withdraw();break;
-      case 'stop':modal('提前终止','<div class="ns-meta">'+esc(active.warehouse+' · '+lookup(active.pid).name)+'<br>终止后该仓库商品将不再适用本条白名单。</div>'+label('终止原因','<textarea name="reason" maxlength="200" placeholder="请输入终止原因"></textarea>'),cancel()+btn('end','确定终止','','ns-primary'));break;
+      case 'stop':modal('提前终止','<div class="ns-meta">'+esc(active.warehouse+' · '+lookup(active.pid).name)+'<br>终止后该配送中心的商品将不再适用本条白名单。</div>'+label('终止原因','<textarea name="reason" maxlength="200" placeholder="请输入终止原因"></textarea>'),cancel()+btn('end','确定终止','','ns-primary'));break;
       case 'end':stop();break;
       case 'import':fileDialog();break;
       case 'attr-import':importAttributes();break;
@@ -897,9 +1250,8 @@ window.mountNewstore = function(root, scene) {
     filters,collapsed,expanded,pickerFields,wholesale,sort,page,showEmpty,focusedId,mode,
     record:active?.id||'',scroll:q('.ns-grid')?.scrollTop||0,offset:q('.ns-grid')?.scrollLeft||0,
     config:mode==='新店配置'?[val('n'),val('y')]:null,
-    draft:q('.ns-preview')?{oldId,edit,reason:val('reason'),date1,date2,start:val('start'),end:val('end'),mixedReasons,
-      warehouse:checks('wh'),pid:checks('pid'),selected:checks('selected'),pendingDates,edited}:null,
-    fields:Object.fromEntries(new FormData(q('.ns-fields')))
+    draft:bill?{...bill,edited}:null,
+    fields:q('.ns-fields')?Object.fromEntries(new FormData(q('.ns-fields'))):filters
   });
   api.register?.({snapshot,back:closeDialog,dirty:()=>edited});
   if(initial){
@@ -910,11 +1262,11 @@ window.mountNewstore = function(root, scene) {
   if(initial){
     for(const [name,value] of Object.entries(initial.fields||{})){
       const field=q('.ns-fields [name="'+name+'"]');
-      if(field){if(field.type==='checkbox')field.checked=!!value;else field.value=value}
+      if(field){if(field.type==='checkbox')field.checked=!!value;else field.value=value;if(field.type==='date')field.closest('.ns-date').dataset.date=value||'请选择日期'}
     }
     q('.ns-grid').scrollTo(initial.offset,initial.scroll);
   }
-  if(isList&&focusedId){
+  if(isList&&focusedId&&!initial?.draft){
     active=s.whites.find(a=>a.id===focusedId);
     const at=filtered.findIndex(a=>a.id===focusedId);
     if(at>=0&&Math.floor(at/20)!==page){page=Math.floor(at/20);content()}
@@ -926,14 +1278,9 @@ window.mountNewstore = function(root, scene) {
     edited=val('n')!==String(s.n)||val('y')!==String(s.y);calc()
   }
   if(isList&&initial?.draft){
-    const d=initial.draft, existing=d.oldId?s.whites.find(a=>a.id===d.oldId):null;
-    if(!d.oldId||existing&&['制单','已驳回'].includes(existing.status)){
-      editor(existing,structuredClone(d.edit));
-      mixedReasons=d.mixedReasons;date1=d.date1;date2=d.date2;pendingDates=d.pendingDates;edited=d.edited;
-      q('[name=reason]').value=d.reason;q('[name=start]').value=d.start;q('[name=end]').value=d.end;
-      qa('[name=wh]').forEach(c=>c.checked=d.warehouse.includes(c.value));
-      qa('[name=pid]').forEach(c=>c.checked=d.pid.includes(c.value));preview(d.selected)
-    }else if(existing)detail(existing)
+    const d=initial.draft,existing=d.oldId?s.whites.find(a=>a.id===d.oldId):null;
+    if(!d.oldId||existing&&['制单','已驳回'].includes(existing.status))editor(existing,structuredClone(d));
+    else if(existing)detail(existing);
   }
   // The demo workbook contains plain strings. ZIP headers use little-endian integers.
   function downloadBook(){
@@ -1218,6 +1565,14 @@ window.mountPcApp = function(root,scene){
   .pca .timeControl:has(input:not(:focus))::after{content:attr(data-date);pointer-events:none;position:absolute;left:8px;color:#37445b;font-size:13px}
   .pca .timeControl.is-empty::after{color:#818a99!important}
   .pca .gridTip{display:none}
+  .pca .orderQty{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+  .pca .orderQty .pcanum{flex:none;font-variant-numeric:tabular-nums}
+  .pca .orderQty .lnk{flex:none;line-height:24px}
+  .pca .ordinaryGrid :is(th,td):nth-child(8){width:174px}
+  @container(max-width:790px){
+    .pca .orderQty{gap:6px}
+    .pca .ordinaryGrid :is(th,td):nth-child(8){width:152px}
+  }
   @container(max-width:790px){
     .pca .gridTip{display:flex;align-items:center;gap:4px;justify-content:flex-end;color:#586881;font-size:12px;line-height:22px}
     .pca .gridTip button{font-size:12px;padding:0 5px;height:21px;margin:2px 0 3px}
@@ -1274,11 +1629,14 @@ window.mountPcApp = function(root,scene){
     });
     if(forgetRemainder)for(let i=order.length-1;i>=0;i--)if(!order[i].want)order.splice(i,1);
   }
+  function orderAction(p,d){
+    const saved=pendingDraft(p);
+    return d.qty||saved?link(saved?'继续申请':'申请超配额','excess:'+p.id):'';
+  }
   function orderColumns(x){
     const p=product(x.pid),d=difference(x,auditMode);
-    const saved=pendingDraft(p);
-    const action=d.qty||saved?link(saved?'继续申请':'申请超配额','excess:'+x.pid):'—';
-    return [button('×','remove:'+x.pid,'close'),p.id,esc(p.name),esc(p.spec),p.unit,fmt(api.limit(p)),fmt(api.left(p)),fieldQty(x,'want'),fmt(d.normal),p.price.toFixed(2),(d.normal*p.price).toFixed(2),action];
+    const quantity='<span class="orderQty">'+fieldQty(x,'want')+orderAction(p,d)+'</span>';
+    return [button('×','remove:'+x.pid,'close'),p.id,esc(p.name),esc(p.spec),p.unit,fmt(api.limit(p)),fmt(api.left(p)),quantity,fmt(d.normal),p.price.toFixed(2),(d.normal*p.price).toFixed(2)];
   }
   function orderIssue(){
     const pending=order.filter(x=>difference(x,auditMode).qty>0);
@@ -1293,8 +1651,15 @@ window.mountPcApp = function(root,scene){
   function syncOrder(){
     const rows=box.querySelectorAll('.pcagrid tbody tr');
     order.forEach((x,i)=>{
-      const cells=rows[i].cells,values=orderColumns(x);
-      for(const col of [8,10,11])if(cells[col].innerHTML!==values[col])cells[col].innerHTML=values[col];
+      const cells=rows[i].cells,p=product(x.pid),d=difference(x,auditMode);
+      const qty=rows[i].querySelector('.orderQty');
+      const old=qty.querySelector('.lnk'), action=orderAction(p,d);
+      if(old?.outerHTML!==action){
+        old?.remove();
+        if(action)qty.insertAdjacentHTML('beforeend',action);
+      }
+      cells[8].textContent=fmt(d.normal);
+      cells[10].textContent=(d.normal*p.price).toFixed(2);
     });
     lookup('.orderNote').innerHTML=orderIssue();
     lookup('.summary').innerHTML=orderTotal();
@@ -1304,7 +1669,7 @@ window.mountPcApp = function(root,scene){
     return titlebar()+`<div class="fields">${tab==='基本信息'?read('补货门店',s.store)+read('配送中心',s.warehouse)+read('单据类型','普通仓配')+read('制单日期',s.now):read('制单人','李明')+read('所属组织','示例管理中心')+read('商品项数',order.length)}</div>
       <div class="bar section"><strong>商品明细</strong>${button('＋ 添加商品','pick')}</div>
       <div class="orderNote">${orderIssue()}</div>
-      ${table(['','商品代码','商品名称','规格','配送单位','配送日上限','剩余可订量','要货数量','普通订购量','单价','金额','操作'],rows)}
+      ${table(['','商品代码','商品名称','规格','配送单位','配送日上限','剩余可订量','要货数量','普通订购量','单价','金额'],rows)}
       <div class="summary">${orderTotal()}</div>`;
   }
   function problem(x,strict=true){
@@ -1403,9 +1768,10 @@ window.mountPcApp = function(root,scene){
     if(!grid||!grid.querySelector('tbody td:not(.empty)'))return;
     if(page!=='pclist'){
       const headers=Array.from(grid.querySelectorAll('th'),e=>e.textContent);
-      const first=['','商品名称','配送单位','要货数量','申请数量','普通订购量','预计合计','操作','可申请量','原要货量','普通量'];
-      const width={'':28,'商品名称':96,'配送单位':59,'要货数量':80,'申请数量':80,'普通订购量':76,'预计合计':68,'规格':103,'操作':84};
+      const first=['','商品名称','要货数量','配送单位','申请数量','普通订购量','预计合计','可申请量','原要货量','普通量'];
+      const width={'':28,'商品名称':96,'配送单位':59,'要货数量':152,'申请数量':80,'普通订购量':76,'预计合计':68,'规格':103};
       grid.classList.add('editableGrid');
+      if(page==='pcorder')grid.classList.add('ordinaryGrid');
       grid.querySelectorAll('tr').forEach(tr=>Array.from(tr.cells).forEach((cell,index)=>{
         const header=headers[index];
         cell.style.setProperty('--column',first.includes(header)?first.indexOf(header):first.length+index);
@@ -1776,7 +2142,7 @@ function picker(){
  <div class="scroll"><div class="toolbar">${['默认','库存','上限'].map(k=>btn('sort:'+k,k+(k==='默认'?'':' ↓'),(sorted||'默认')===k?'active':'')).join('')}</div>
  ${all.map(p=>`<div class="goods smallstep">${btn('product:'+p.id,pic(p),'trigger')}<div class="grow">${btn('product:'+p.id,p.name,'tapname')}<div class="meta">商品代码　${p.id}</div><div class="meta">规格　${p.spec}</div>
  <div class="h space">${money(p.price,p.unit)}${ordinary||allow(p)?step(p,ordinaryItems().find(i=>i.pid===p.id)?.qty||0):''}</div>
- <div class="meta">${ordinary?`上限 ${val(p,api.limit(p))}`:allow(p)?`可申请 ${val(p,maxQty(p))}`:'不支持超配额申请'}　倍数 ${p.multiple}</div></div></div>`).join('')||empty('暂无匹配的商品')}</div></div>`+tabbar();
+ <div class="meta">${ordinary?`上限 ${val(p,api.limit(p))}`:allow(p)?`可申请 ${val(p,maxQty(p))}`:'不支持超配额申请'}　倍数 ${api.preopen(p)?'不限':p.multiple}</div></div></div>`).join('')||empty('暂无匹配的商品')}</div></div>`+tabbar();
 }
 function cart(){
  let items=ordinaryItems(),visible=items.filter(i=>matches(find(i.pid))),selected=visible.filter(i=>i.checked!==false),all=visible.length>0&&selected.length===visible.length;
@@ -1848,7 +2214,7 @@ function ownOrder(){
 }
 function productView(){
  const p=find(activeProduct),n=ordinaryItems().find(i=>i.pid===p.id)?.qty||0;
- const blocks=[['商品信息',[['商品名称',p.name],['商品代码',p.id],['条码',barcode(p)],['规格',p.spec],['配送单位',p.unit]]],['订货参考',[['配送日订购上限',val(p,api.limit(p))],['剩余可订量',val(p,api.left(p))],['订购倍数',api.limit(p)===null?'不限':val(p,p.multiple)],['每单订购下限',api.limit(p)===null?'不限':val(p,p.min)]]],['数据概览',[['配送中心',s.warehouse],['当前可供量',val(p,api.stock(p))]]],['陈列信息',[['陈列位置','—']]],['价格信息',[['配送价','¥'+p.price.toFixed(2)+'/'+p.unit]]]];
+ const blocks=[['商品信息',[['商品名称',p.name],['商品代码',p.id],['条码',barcode(p)],['规格',p.spec],['配送单位',p.unit]]],['订货参考',[['配送日订购上限',val(p,api.limit(p))],['剩余可订量',val(p,api.left(p))],['订购倍数',api.preopen(p)?'不限':val(p,p.multiple)],['每单订购下限',api.preopen(p)?'不限':val(p,p.min)]]],['数据概览',[['配送中心',s.warehouse],['当前可供量',val(p,api.stock(p))]]],['陈列信息',[['陈列位置','—']]],['价格信息',[['配送价','¥'+p.price.toFixed(2)+'/'+p.unit]]]];
  return nav('商品详情')+`<div class="tabs productTabs">${blocks.map(([name],k)=>btn('jump:'+k,name,k===productTab?'active':'')).join('')}</div><main style="padding:0"><div class="product-cover">${pic(p)}</div><div class="product-info">${blocks.map(([name,rows],idx)=>`<div data-info="${idx}" class="card pad stack"><b class="name">${name}</b>${rows.map(([t,v])=>`<div class="kv"><span>${t}</span><b>${e(v)}</b></div>`).join('')}</div>`).join('')}</div></main>
  <div class="foot">${money(p.price,p.unit)}${ordinary||allow(p)?step(p,n):''}${btn('productDone',extra?'完成':ordinary?'采购车':'申请车','btn main')}</div><div class="safe"></div>`;
 }
@@ -1972,7 +2338,7 @@ function goCartAfterForm(){
 function changeQty(pid,v,delta=0){
  const p=find(pid),list=page==='detail'?draft.items:ordinaryItems();
  if(!p)return;if(!ordinary&&!allow(p)&&page!=='detail'){toast('该商品暂不支持超配额申请');return}
- let i=list.find(j=>j.pid===pid),newVal=delta?(i?.qty||0)+delta*(ordinary&&api.limit(p)===null?1:p.multiple||1):Number(v);
+ let i=list.find(j=>j.pid===pid),newVal=delta?(i?.qty||0)+delta*(ordinary&&api.preopen(p)?1:p.multiple||1):Number(v);
  if(!Number.isInteger(newVal)||newVal<0||!Number.isSafeInteger(newVal)||(!delta&&!String(v).trim())){draw(true);toast('请输入有效数量');return}
  if(newVal===0){if(i){if(ordinary&&!isEditing)shareNormal({...i,qty:0});list.splice(list.indexOf(i),1)}draw(true);return}
  if(!i){i={pid,normal:0,want:newVal,qty:newVal,added:extra};list.push(i)}
@@ -2254,10 +2620,10 @@ root.innerHTML=`<style>
 <div style="min-width:0"><select aria-label="切换单据">${!a?'<option value="" selected disabled>请选择要查看的单据</option>':''}${all.map(x=>`<option value="${x.id}" ${x===a?'selected':''}>${list?x.order:type(x.id)} · ${x.id} · ${statusName(x)}</option>`).join('')}</select>
 ${a?`<article><h2>${list?a.order:white?'新店配额白名单申请':'门店超配额申请'}<span class="state ${canReview||a.orderStatus==='制单'&&list?'wait':['已驳回','已作废'].includes(statusName(a))?'bad':''}">${statusName(a)}</span></h2>
 <div class="row"><div><label>申请单号</label>${a.id}</div><div><label>二级管理中心</label>${h(a.center||'东区管理中心')}</div><div><label>申请人</label>${a.owner}</div><div><label>申请时间</label>${a.time}</div>
-${white?`<div><label>申请原因</label>${h(a.reason)}</div>`:`<div><label>申请门店</label>${h(a.store)}</div><div><label>配送仓库</label>${h(a.warehouse)}</div><div><label>申请场景</label>${h(a.scene)}</div><div><label>申请来源</label>${h(a.source)}</div>${a.remark?'<div><label>申请原因</label>'+h(a.remark)+'</div>':''}`}
+${white?`<div><label>申请原因</label>${h(a.reason||'—')}</div>`:`<div><label>申请门店</label>${h(a.store)}</div><div><label>配送仓库</label>${h(a.warehouse)}</div><div><label>申请场景</label>${h(a.scene)}</div><div><label>申请来源</label>${h(a.source)}</div>${a.remark?'<div><label>申请原因</label>'+h(a.remark)+'</div>':''}`}
 ${a.order?`<div><label>门店订单</label>${a.order} · ${a.orderStatus}</div><div><label>配送日</label>${a.delivery}</div>`:''}</div>
 ${(a.photos||[]).filter(s=>typeof s==='string'&&s.startsWith('data:image/')).map(src=>'<img class="at" src="'+h(src)+'" alt="申请凭证">').join('')}
-<h3>${list?'订单商品':'申请明细'}</h3><div class="table-wrap"><table><thead><tr>${(white?['配送仓库','商品','开始日期','结束日期','生效状态','终止人及时间']:list?['商品','规格','出单数量','配送价','金额']:['商品','申请数量','配送日上限','可用库存','7 / 14 / 28 天日均销量','可消耗天数']).map(t=>'<th>'+t+'</th>').join('')}</tr></thead><tbody>
+<h3>${list?'订单商品':'申请明细'}</h3><div class="table-wrap"><table><thead><tr>${(white?['配送中心','商品','开始日期','结束日期','生效状态','终止人及时间']:list?['商品','规格','出单数量','配送价','金额']:['商品','申请数量','配送日上限','可用库存','7 / 14 / 28 天日均销量','可消耗天数']).map(t=>'<th>'+t+'</th>').join('')}</tr></thead><tbody>
 ${items.map(j=>{let p=product(j.pid);let cols=white?[j.warehouse,p.name,j.start,j.end,j.status==='审批中'||j.status==='已驳回'?'—':stage(j),j.stopBy?j.stopBy+' '+j.stopTime:'—']:list?[p.name,p.spec,j.qty+' 箱','¥'+p.price,'¥'+(p.price*j.qty).toFixed(2)]:[p.name,j.qty+' 箱',j.limit??p.base,j.available??Q.stock(p),'4 / 5 / 4 箱',[4,5,4].map(n=>(j.qty/n).toFixed(1)).join(' / ')];return '<tr>'+cols.map(c=>'<td>'+h(c)+'</td>').join('')+'</tr>'}).join('')}</tbody></table></div>
 ${!white&&!list?'<small>库存为提交时快照。日均销量与可消耗天数按近 7、14、28 天排列，整单通过后再次校验库存。</small>':''}
 ${a.error?'<div class="note">'+h(a.error)+'</div>':''}
