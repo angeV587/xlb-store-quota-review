@@ -802,6 +802,12 @@ window.mountNewstore = function(root, scene) {
     .ns-scope .ns-store-items th:nth-child(14) .ns-sort{display:inline-grid;line-height:16px}
     .ns-scope .ns-store-items thead tr>th{height:40px}
   }
+  .ns-scope .ns-period-label{display:inline-block;white-space:nowrap}
+  .ns-scope .ns-period-rule{display:inline-block;white-space:nowrap;margin-left:8px}
+  .ns-scope .ns-period-help{position:relative;top:-5px;width:17px;height:17px;margin:0 0 0 3px;padding:0;border:1px solid #a2a8b3;border-radius:50%;font-size:12px;line-height:15px;color:#8b909b;background:#fff;cursor:help}
+  .ns-scope .ns-period-help:hover,.ns-scope .ns-period-help:focus-visible{border-color:#3d66fe;color:#3d66fe;outline:2px solid #e8f1ff;outline-offset:2px}
+  .ns-scope .ns-period-tip{position:absolute;z-index:2;width:max-content;max-width:calc(100% - 24px);padding:12px 14px;border-radius:4px;background:#303846;color:#fff;box-shadow:0 3px 14px #0003;font-size:13px;line-height:1.75;white-space:normal;overflow-wrap:anywhere}
+  .ns-scope .ns-period-tip span{display:inline-block;white-space:nowrap}
   </style>`;
   view.innerHTML=style+'<section class="ns-scope"></section>';
   const el=q('.ns-scope');
@@ -902,8 +908,37 @@ window.mountNewstore = function(root, scene) {
   }
   const cat=p=>({'100002':'饼干糕点','100004':'果脯蜜饯','100005':'膨化食品'}[p.id]||'饮料冲调'),baseUnit=p=>['100002','100004','100005'].includes(p.id)?'包':'瓶',split=p=>p.id==='100003'?'是':'否';
   function configure(){
-    const configField=(label,key,min,value,unit)=>'<label class="ns-field ns-settings"><span>'+label+'</span>'+input(key,'','type="number" min="'+min+'" step="1" value="'+value+'" required aria-describedby="ns-'+key+'-error"')+'<span>'+unit+'</span><span class="ns-inline" id="ns-'+key+'-error" role="alert"></span></label>';
-    modal('新店配置',configField('新店保护期　开业日期 ＋','n',0,s.n,'天')+configField('配送日订购上限','y',1,s.y,'倍')+'<div class="ns-soft" id="ns-calc"></div>',cancel()+btn('save-config','保存','','ns-primary'));
+    const description='<span class="ns-period-label"><label for="ns-days">新店保护期</label><button type="button" class="ns-period-help" data-ns="period-help" aria-label="新店保护期说明" aria-describedby="ns-period-tip">?</button></span><label class="ns-period-rule" for="ns-days">开业日期 ＋</label>';
+    const configField=(label,key,min,value,unit)=>'<div class="ns-field ns-settings"><span>'+label+'</span>'+input(key,'','id="'+(key==='n'?'ns-days':'ns-factor')+'" type="number" min="'+min+'" step="1" value="'+value+'" required aria-describedby="ns-'+key+'-error"')+'<span>'+unit+'</span><span class="ns-inline" id="ns-'+key+'-error" role="alert"></span></div>';
+    modal('新店配置',configField(description,'n',0,s.n,'天')+configField('<label for="ns-factor">配送日订购上限</label>','y',1,s.y,'倍')+'<div class="ns-soft" id="ns-calc"></div>',cancel()+btn('save-config','保存','','ns-primary'));
+    const back=q('.ns-back'),anchor=q('.ns-period-help');
+    back.insertAdjacentHTML('beforeend','<div class="ns-period-tip" id="ns-period-tip" role="tooltip" hidden><span>门店开业前状态均视为新店</span><span>（已签约、已装修、已铺货）</span></div>');
+    const tip=q('#ns-period-tip');
+    let timer;
+    function positionTip(){
+      if(tip.hidden||!anchor.isConnected)return;
+      const box=back.getBoundingClientRect(),a=anchor.getBoundingClientRect(),body=q('.ns-dialog .ns-body').getBoundingClientRect();
+      if(a.bottom<body.top||a.top>body.bottom){tip.hidden=true;return}
+      const title=q('.ns-dialog header').getBoundingClientRect(),closeButton=q('.ns-dialog header button').getBoundingClientRect();
+      const minLeft=title.left-box.left+93;
+      const maxLeft=closeButton.left-box.left-6-tip.offsetWidth;
+      const center=a.left-box.left+(a.width-tip.offsetWidth)/2;
+      const fits=maxLeft>=minLeft;
+      const x=fits?Math.max(minLeft,Math.min(maxLeft,center)):center;
+      const above=(fits?a.top:title.top)-box.top-tip.offsetHeight-8;
+      const y=above>=4?above:a.bottom-box.top+8;
+      tip.style.left=Math.max(12,Math.min(x,box.width-tip.offsetWidth-12))+'px';
+      tip.style.top=Math.max(4,Math.min(y,box.height-tip.offsetHeight-4))+'px';
+    }
+    const show=()=>{clearTimeout(timer);tip.hidden=false;positionTip()};
+    const hide=()=>{clearTimeout(timer);timer=setTimeout(()=>{if(!tip.matches(':hover')&&!anchor.matches(':hover,:focus-visible'))tip.hidden=true},100)};
+    anchor.onmouseenter=anchor.onfocus=anchor.onclick=show;
+    anchor.onmouseleave=tip.onmouseleave=hide;
+    anchor.onblur=()=>{clearTimeout(timer);if(!tip.matches(':hover')&&!anchor.matches(':hover'))tip.hidden=true};
+    tip.onmouseenter=()=>clearTimeout(timer);
+    q('.ns-body').addEventListener('scroll',positionTip);
+    const resize=new ResizeObserver(()=>{if(!anchor.isConnected)resize.disconnect();else positionTip()});
+    resize.observe(back);
     calc();
     api.help('全局新店配置',['N 为非负整数，保护期含开业日及开业日＋N 天。Y 为不小于 1 的整数。','只看审核时的开业日期。为空时视为未开业，有值时视为已开业。两种情况都保留每单订购下限和订购倍数。','保存后，可在场景设置中填写或清空开业日期核对上限。']);
   }
@@ -1240,6 +1275,9 @@ window.mountNewstore = function(root, scene) {
       }
     }
     const dialog=q('.ns-dialog');
+    if(e.key==='Escape'&&q('#ns-period-tip:not([hidden])')){
+      e.stopPropagation();e.preventDefault();q('#ns-period-tip').hidden=true;return
+    }
     if(dialog&&e.key==='Escape'){e.stopPropagation();e.preventDefault();closeDialog();return}
     if(dialog&&e.key==='Tab'){
       const nodes=qa('.ns-dialog button,.ns-dialog input,.ns-dialog select,.ns-dialog textarea').filter(x=>!x.disabled&&x.offsetWidth);
