@@ -12,7 +12,7 @@ const $=s=>document.querySelector(s), h=x=>String(x??'').replace(/[&<>"']/g,c=>(
 let seq=110,minute=0;
 function seed(){
 const products=[['青柠气泡水','330mL×12',36,10,1,50],['原味苏打饼干','200g×8',48,20,1,80],['天然饮用水','550mL×24',28,10,3,96],['山楂果条','120g×10',32,12,2,48],['海盐味薯片','80g×12',42,18,1,85],['椰汁饮料','250mL×12',45,16,1,64]].map(([name,spec,price,base,multiple,stock],i)=>({id:String(100001+i),name,spec,unit:'箱',price,base,multiple,min:1,stock}));
-let x={products,now:'2026-12-23',phase:'普通',used:0,canOrder:true,stock:50,special:false,allow:true,fail:false,y:3,n:30,store:'春和路店',warehouse:'城东配送中心',whites:[{id:'MD001',warehouse:'城东配送中心',center:'东区管理中心',pid:'100001',start:'2026-12-01',end:'2027-01-31',reason:'开业陈列',status:'已通过',owner:'李明',time:'2026-12-01 10:00',note:''}],apps:[],messages:[],events:[],focus:'',ui:{}};
+let x={products,now:'2026-12-23',phase:'普通',used:0,canOrder:true,stock:50,special:false,allow:true,fail:false,lowBalance:false,y:3,n:30,store:'春和路店',warehouse:'城东配送中心',whites:[{id:'MD001',warehouse:'城东配送中心',center:'东区管理中心',pid:'100001',start:'2026-12-01',end:'2027-01-31',reason:'开业陈列',status:'已通过',owner:'李明',time:'2026-12-01 10:00',note:''}],apps:[],messages:[],events:[],focus:'',ui:{}};
 for(let i=0;i<9;i++){
 let pid=products[[1,2,1,3,4,5,1,2,4][i]].id,q=[12,24,8,16,18,12,20,12,28][i],status=['审批中','已通过','已驳回','已通过','已通过','已通过','已通过','已驳回','已通过'][i];
 let done=status==='已通过',t='2026-12-'+(22-i)+' 10:00',items=[{pid,qty:q,normal:0,want:q}];
@@ -20,7 +20,7 @@ let a={id:'CQ0'+(99-i),store:x.store,warehouse:x.warehouse,source:'独立申请'
 x.apps.push(a);x.events.push({id:a.id,at:t,status,elapsed:status==='审批中'?null:18+i*9,type:'超配额',note:a.note,items:JSON.parse(JSON.stringify(items))})
 }
 return x}
-const key='storeQuotaReview23_v1';let S=window.S=seed();
+const key='storeQuotaReview23_v2';let S=window.S=seed();
 try{let cache=JSON.parse(sessionStorage.getItem(key));if(cache){S=window.S=cache.s;seq=cache.seq;minute=cache.minute}}catch{}
 const product=id=>S.products.find(p=>p.id==id);
 function picture(p){
@@ -35,7 +35,7 @@ left(p){let a=Q.limit(p);return a===null?null:Math.max(0,a-(p.id==='100001'?S.us
 qty(p,desired,checkUsed=true){let l=checkUsed?Q.left(p):Q.limit(p);if(l===null)return Number(desired);let v=Math.min(Math.floor(l/p.multiple),Math.ceil(desired/p.multiple))*p.multiple;return desired>=p.min&&v>=p.min?v:0},
 stock:p=>p.id==='100001'?Number(S.stock):p.stock,
 blank(source='独立申请'){return {id:'',store:S.store,warehouse:S.warehouse,source,scene:'',remark:'',photos:[],items:[],status:'制单',owner:'李明',time:'',note:'',order:'',orderStatus:'',error:'',done:[]}},
-occupied(p){return S.apps.filter(a=>a.source==='门店订单'&&!a.closed&&['审批中','已通过'].includes(a.status)&&a.orderStatus!=='已作废').reduce((n,a)=>n+(a.status==='已通过'&&a.order?a.done:a.items).filter(j=>j.pid===p.id).reduce((m,j)=>m+Number(j.qty),0),0)},
+occupied(p){return S.apps.filter(a=>a.source==='门店订单'&&!a.closed&&['审批中','已通过'].includes(a.status)&&a.orderStatus!=='已作废').reduce((n,a)=>n+(a.status==='已通过'&&a.order?a.done:(a.items.filter(j=>!a.skipped?.[j.pid]))).filter(j=>j.pid===p.id).reduce((m,j)=>m+Number(j.qty),0),0)},
 save(a,submit=false){
 let prev=S.apps.find(b=>b.id===a.id);if(prev&&!['制单','已驳回'].includes(prev.status))return '当前申请已提交，请刷新列表';
 if(!a.items.length)return '请选择商品';
@@ -56,7 +56,7 @@ review(type,id){S.focus=id;Q.commit();go('oa')},
 oaAllowed:()=>S.allow,
 withdraw(type,id){let rows=(type==='白名单'?S.whites:S.apps).filter(a=>a.id===id&&a.status==='审批中');if(!rows.length||!S.allow)return false;rows.forEach(a=>a.status='制单');finish(id,'已撤回','申请人撤回');Q.commit();return true},
 retry(a){if(!a||a.status!=='已通过'||a.order||a.closed)return '当前不可重试';return generate(a)},
-audit(a){if(!a?.order||a.orderStatus!=='制单')return '当前订单不可审核';if(!S.canOrder)return '当前不在允许下单时段';if(a.done.some(j=>Q.stock(product(j.pid))<j.qty))return '库存已变化，原单库存不足';a.orderStatus='已审核';a.error=a.partial||'';a.delivery='2026-12-25';Q.commit();return '原订单已审核'}
+audit(a){if(!a?.order||a.orderStatus!=='制单')return '当前订单不可审核';if(!S.canOrder)return '当前不在允许下单时段';if(S.special&&a.done.some(j=>j.pid==='100001'))return '单店限制已生效，原单不可审核';if(S.lowBalance)return '余额不足，请补足后审核原单';if(a.done.some(j=>Q.stock(product(j.pid))<j.qty))return '库存已变化，原单库存不足';a.orderStatus='已审核';a.error=a.partial||'';a.delivery='2026-12-25';Q.commit();return '原订单已审核'}
 };
 function notifyResult(a){
 let body=a.status==='审批中'?'已提交 OA 审批':a.status==='已驳回'?'审批驳回，'+a.note:a.order?'审批通过，'+a.order+' '+a.orderStatus+(a.error?'。'+a.error:''):'审批通过，'+a.error;
@@ -64,13 +64,19 @@ S.messages.unshift({id:a.id,body,via:a.status==='审批中'?'APP':'APP · 短信
 function finish(id,status,note){let event=S.events.find(e=>e.id===id&&e.status==='审批中');if(event){event.status=status;event.elapsed=5;event.note=note}else S.events.unshift({id,status,type:'白名单',note,at:Q.time()})}
 function generate(a){
 if(a.order)return '已有关联订单';
-let ok=[],bad=[];
-a.items.forEach(j=>(Q.stock(product(j.pid))>=j.qty?ok:bad).push(j));
-a.partial=bad.map(j=>product(j.pid).name+' 库存不足，未出单').join('、');
+let ok=[];a.skipped ||= {};
+for(let j of a.items){
+ let p=product(j.pid);
+ if(a.skipped[j.pid])continue;
+ if(S.special&&j.pid==='100001')a.skipped[j.pid]=p.name+' 单店限制已生效，未出单';
+ else if(Q.stock(p)<j.qty)a.skipped[j.pid]=p.name+' 库存不足，未出单';
+ else ok.push(j)
+}
+a.partial=Object.values(a.skipped).join('、');
 if(!ok.length){a.closed=true;a.error=a.partial;notifyResult(a);Q.commit();return a.error}
-if(S.fail){a.error='保存订单失败，请重试';notifyResult(a);Q.commit();return a.error}
-a.done=structuredClone(ok);a.order=Q.id('DD');a.orderStatus=S.canOrder?'已审核':'制单';a.delivery='2026-12-24';
-a.error=[a.partial,S.canOrder?'':'非下单日，保留制单订单'].filter(Boolean).join('。');notifyResult(a);Q.commit();return a.order+' · '+a.orderStatus+' '+a.error
+if(S.fail){a.error=[a.partial,'保存订单失败，请重试'].filter(Boolean).join('。');notifyResult(a);Q.commit();return a.error}
+a.done=structuredClone(ok);a.order=Q.id('DD');a.orderStatus=S.canOrder&&!S.lowBalance?'已审核':'制单';a.delivery='2026-12-24';
+a.error=[a.partial,!S.canOrder?'非下单日，保留制单订单':S.lowBalance?'余额不足，请补足后审核原单':''].filter(Boolean).join('。');notifyResult(a);Q.commit();return a.order+' · '+a.orderStatus+' '+a.error
 }
 
 
@@ -87,7 +93,7 @@ function sheet(m){
  let text={newstore:'单店上限与新店政策同时命中时，暂按单店上限优先。',whitelist:'跨管理中心的仓库按归属拆单，单店限制优先级待确认。',oa:'暂按整行满足出单。正常时自动审核，非下单日保留制单，允许下单后由门店审核。',orders:'正常出单自动审核。非下单日的制单订单仅在可下单时审核原单。',bi:'BI 载体、统计口径与高频门店阈值待确认。'};
  let isApp=active.startsWith('app')||window.innerWidth<621;
  el.innerHTML='<button class="x" data-panel="" aria-label="关闭说明">×</button>'+(m==='help'?`<h2>${h(titleText||nav[active])}</h2>${steps.map((s,i)=>`<div class="step"><b>${i+1}</b><div>${h(s)}</div></div>`).join('')}<div class="temp"><b>待确认</b>　${text[active]||'订货超限默认带入差额，独立申请按输入全量。特殊限购商品暂不开放申请。'}</div><p>所有数据仅用于演示。OA 结果与配送均为模拟，附件仅供本页预览。切换场景前请先保存申请。可用「场景设置」恢复示例。</p><div class="hr"></div><h3>切换演示环节</h3>${Object.entries(nav).filter(([k])=>!isApp||k.startsWith('app')||k==='oa'||k==='orders').map(([k,t])=>`<button class="next" data-go="${k}">${t}</button>`).join('')}<button data-panel="settings" class="next full">设置门店、库存和下单时段</button><div class="hr"></div><h3>通知预览 · 暂定</h3>${S.messages?.length?S.messages.slice(0,4).map(i=>`<p><b>${h(i.id)} · ${i.via}</b><br>${h(i.body)}<br><small>${i.time}</small></p>`).join(''):'<p>提交申请后，这里显示最近四条模拟通知。</p>'}`:
- `<h2>场景设置</h2><p>切换后重新打开当前页面。已提交的申请会保留，未保存的输入会清空。</p><h3>春和路店 · 青柠气泡水</h3>${options('phase','门店阶段',['普通','开业前','保护期'])}<small>保护期示例开业日为 12 月 18 日，今天为 12 月 23 日。N 低于 5 时已过保护期。</small>${options('used','同配送日已占用量',[0,4,6,10,20])}${check('special','单店限制为 1 箱')}${options('stock','大仓可供量（箱）',[0,10,20,30,50,100])}${check('canOrder','当前允许下单')}${check('allow','OA 允许撤回')}${check('fail','模拟订单保存失败')}<p>场景只控制本次演示。提交申请后，可先在 OA 页面调低库存，再执行通过，查看出单差异。</p><button class="next full" id="applyEnv">应用场景</button><button class="next" id="reset">恢复初始示例</button><button data-panel="help" class="next">操作说明</button>`);
+ `<h2>场景设置</h2><p>切换后重新打开当前页面。已提交的申请会保留，未保存的输入会清空。</p><h3>春和路店 · 青柠气泡水</h3>${options('phase','门店阶段',['普通','开业前','保护期'])}<small>保护期示例开业日为 12 月 18 日，今天为 12 月 23 日。N 低于 5 时已过保护期。</small>${options('used','同配送日已占用量',[0,4,6,10,20])}${check('special','单店限制为 1 箱')}${options('stock','大仓可供量（箱）',[0,10,20,30,50,100])}${check('canOrder','当前允许下单')}${check('allow','OA 允许撤回')}${check('lowBalance','模拟门店余额不足')}${check('fail','模拟订单保存失败')}<p>场景只控制本次演示。提交申请后，可先在 OA 页面调低库存，再执行通过，查看出单差异。</p><button class="next full" id="applyEnv">应用场景</button><button class="next" id="reset">恢复初始示例</button><button data-panel="help" class="next">操作说明</button>`);
  el.scrollTop=0;
  if(m==='settings'){$('#applyEnv').onclick=()=>{el.querySelectorAll('[data-key]').forEach(c=>{let k=c.dataset.key;S[k]=c.type==='checkbox'?c.checked:typeof S[k]==='number'?Number(c.value):c.value});S.products[0].stock=S.stock;Q.commit();go(active);toast('已应用场景')};
  $('#reset').onclick=()=>{S=window.S=seed();minute=0;seq=110;Q.commit();go(active);toast('已恢复初始示例')}}
@@ -555,12 +561,12 @@ window.mountPcApp = function(root,scene){
       <label class="wide"><span>申请说明</span><input data-input="remark" placeholder="请输入申请说明" value="${esc(a.remark)}" ${locked?'disabled':''}></label>
       <label><span>图片凭证</span><div class="credential">${pictures}${locked?(pictures?'':'—'):a.photos.length<9?button('＋ 上传','photo'):''}<input type="file" accept="image/png,image/jpeg" multiple hidden></div></label>`:
       read('申请来源',a.source)+read('制单人',a.owner||'李明')+read('制单时间',a.time||'—')+read('关联订单',a.order||'—');
-    const cols=[...(!locked?['']:[]),'商品代码','商品名称','规格','配送单位','配送日上限','剩余可订量',...(fromOrder?['原要货量','普通量']:[]),'申请数量',...(fromOrder?['预计合计']:[]),'可用库存',...(a.status==='已通过'?['出单数量']:[])];
+    const cols=[...(!locked?['']:[]),'商品代码','商品名称','规格','配送单位','配送日上限','剩余可订量',...(fromOrder?['原要货量','普通量']:[]),'申请数量',...(fromOrder?['预计合计']:[]),'可申请量','配送价','申请金额',...(a.status==='已通过'?['出单数量']:[])];
     const bad=[];const prior=a.items.some(x=>x.occupied>0);if(prior)cols.splice(cols.indexOf('申请数量'),0,'此前已申请');
     const rows=a.items.map(x=>{
       const p=product(x.pid),stock=locked&&x.available!=null?x.available:api.stock(p),maximum=Math.floor(stock/p.multiple)*p.multiple,exceeds=!locked&&x.qty>maximum;
       if(exceeds)bad.push(`${esc(p.name)}最多可申请 ${maximum} ${p.unit}`);
-      return row([...(!locked?[button('×','remove:'+x.pid,'close')]:[]),x.pid,esc(p.name),esc(p.spec),p.unit,fmt(locked&&x.limit!==undefined?x.limit:api.limit(p)),fmt(locked&&x.left!==undefined?x.left:api.left(p)),...(fromOrder?[fmt(x.want),fmt(x.normal||0)]:[]),...(prior?[fmt(x.occupied||0)]:[]),fieldQty(x,'qty',locked),...(fromOrder?[`<span class="qtylabel">${fmt(Number(x.qty)+Number(x.normal||0)+Number(x.occupied||0))}</span>`]:[]),`<span class="${exceeds?'danger':''}">${fmt(stock)}</span>`,...(a.status==='已通过'?[fmt(a.done?.find(d=>d.pid===x.pid)?.qty||0)]:[])]);
+      return row([...(!locked?[button('×','remove:'+x.pid,'close')]:[]),x.pid,esc(p.name),esc(p.spec),p.unit,fmt(locked&&x.limit!==undefined?x.limit:api.limit(p)),fmt(locked&&x.left!==undefined?x.left:api.left(p)),...(fromOrder?[fmt(x.want),fmt(x.normal||0)]:[]),...(prior?[fmt(x.occupied||0)]:[]),fieldQty(x,'qty',locked),...(fromOrder?[`<span class="qtylabel">${fmt(Number(x.qty)+Number(x.normal||0)+Number(x.occupied||0))}</span>`]:[]),`<span class="${exceeds?'danger':''}">${fmt(maximum)}</span>`,p.price.toFixed(2),`<span class="lineamount">${(p.price*x.qty).toFixed(2)}</span>`,...(a.status==='已通过'?[fmt(a.done?.find(d=>d.pid===x.pid)?.qty||0)]:[])]);
     }).join('');
     return titlebar(a)+`<div class="fields">${details}</div>
       ${tab==='其他信息'&&history.length?'<div class="hint">审批记录　'+history.map(e=>esc(e.at)+'　'+esc(e.status)+' '+esc(e.note||'')).join('　 /　')+'</div>':''}
@@ -624,6 +630,8 @@ window.mountPcApp = function(root,scene){
         if(page==='pcorder')auditMode=false;
         if(page==='pcapply'&&doc.source==='独立申请')x.want=x.qty;
         const label=t.closest('tr').querySelector('.qtylabel');
+        const cost=t.closest('tr').querySelector('.lineamount');
+        if(cost)cost.textContent=(product(x.pid).price*x.qty).toFixed(2);
         if(label)label.textContent=fmt(x.qty+Number(x.normal||0)+Number(x.occupied||0));
         if(page==='pcapply')lookup('.summary b').textContent=fmt(total(doc.items,j=>Number(j.qty||0)));
       }
@@ -699,6 +707,7 @@ window.mountPcApp = function(root,scene){
         for(const x of doc.items){
           let p=product(x.pid);
           if(!x.qty||x.qty<=0)return notice(p.name+'申请数量应大于 0');
+          if(action!=='save'&&(api.limit(p)===null||s.special&&p.id==='100001')){popup='';render();return notice(p.name+' 当前不适用超配额申请，请移除');}
           if(action!=='save'&&x.qty>Math.floor(api.stock(p)/p.multiple)*p.multiple){popup='';render();return notice(p.name+'最多可申请 '+Math.floor(api.stock(p)/p.multiple)*p.multiple+' '+p.unit+'，请手动调整');}
         }
         if(action==='submit'){popup='confirm';break;}
@@ -798,9 +807,9 @@ function detail(){
  <div class="card det"><div class="row"><div class="flex">${btn('chooseSort',detailSort+icon('down',14),'name')}${btn('sortInfo','ⓘ','muted','aria-label="数量说明"')}</div>${editable?btn('addItem',icon('plus',16)+' 添加','blue'):''}</div>
  ${show.map(i=>{let p=find(i.pid);return `<div class="item">${pic(p)}<div class="grow"><div class="h"><b>${p.name}</b>${editable?glyph('remove:'+p.id,'trash','移除'+p.name,17,'muted'):''}</div>
  <div class="meta">商品代码：${p.id}　规格：${p.spec}</div>
- <div class="meta">配送单位：${p.unit}　订购倍数：${p.multiple}</div><div class="meta">上限 ${val(p,!editable&&i.limit!==undefined?i.limit:api.limit(p))}　剩余 ${val(p,!editable&&i.left!==undefined?i.left:api.left(p))}　可供 ${val(p,!editable&&i.available!==undefined?i.available:api.stock(p))}</div>
+ <div class="meta">配送单位：${p.unit}　订购倍数：${p.multiple}</div><div class="meta">上限 ${val(p,!editable&&i.limit!==undefined?i.limit:api.limit(p))}　剩余 ${val(p,!editable&&i.left!==undefined?i.left:api.left(p))}　可申请 ${val(p,!editable&&i.available!==undefined?Math.floor(i.available/p.multiple)*p.multiple:maxQty(p))}</div>
  ${a.source==='门店订单'?`<div class="meta">原需 ${i.want}　普通单 ${i.normal}${i.occupied?`　已申请 ${i.occupied}<br>`:''}　预计合计 <i>${Number(i.normal||0)+i.qty+Number(i.occupied||0)}${p.unit}</i></div>`:''}
- <div class="h space"><small>申请数量</small>${editable?step(p,i.qty):`<b>${i.qty}${p.unit}</b>`}</div>
+ <div class="meta">配送价 ¥${p.price.toFixed(2)}　申请金额 ¥${(i.qty*p.price).toFixed(2)}</div><div class="h space"><small>申请数量</small>${editable?step(p,i.qty):`<b>${i.qty}${p.unit}</b>`}</div>
  ${editable&&i.qty>maxQty(p)?`<div class="note space">${maxQty(p)>0?`最多可申请 ${maxQty(p)}${p.unit}　${btn('reduce:'+i.pid,'调量','blue')}`:'暂无可申请库存，请移除'}</div>`:''}
  ${!editable&&a.status==='已通过'?`<div class="meta">${a.done?.some(d=>d.pid===i.pid)?'已出单':'未出单'}</div>`:''}</div></div>`}).join('')||empty(search?'暂无匹配的商品':'请添加申请商品')}
  <div class="photos">图片凭证<div class="upload">${editable&&a.photos.length<9?btn('upload',icon('plus',26)+`<small>${a.photos.length}/9</small>`,'photo up')+'<input type="file" hidden multiple accept="image/*" data-file>':''}
@@ -823,7 +832,7 @@ function orderView(){
  const a=current,items=a.done;
  return nav('门店订单详情')+`<main><div class="alert">${a.orderStatus}</div><div class="card pad stack"><div class="name">${a.order}</div>
  ${[['申请门店',a.store],['单据类型','仓配单 · 超配额订单'],['配送中心',a.warehouse],['配送日',a.delivery||'待匹配'],['来源申请单',a.id]].map(([k,v])=>`<div class="kv"><span>${k}</span>${e(v)}</div>`).join('')}${a.error?`<div class="note">${e(a.error)}</div>`:''}</div>
- <div class="card pad">${items.map(i=>`<div class="goods">${pic(find(i.pid))}<div class="stack grow"><b>${find(i.pid).name}</b><div class="meta">${find(i.pid).spec}</div><div class="h">${money(find(i.pid).price,find(i.pid).unit)}<b>× ${i.qty}</b></div></div></div>`).join('')}</div></main>`+footer(items,a.orderStatus==='制单'?btn('audit','审核','btn main'):btn('back','返回申请单','btn'));
+ <div class="card pad">${items.map(i=>`<div class="goods">${pic(find(i.pid))}<div class="stack grow"><b>${find(i.pid).name}</b><div class="meta">${find(i.pid).spec}</div><div class="h">${money(find(i.pid).price,find(i.pid).unit)}<b>× ${i.qty}</b></div></div></div>`).join('')}</div></main>`+footer(items,a.orderStatus==='制单'?btn('cancelOrder','取消订单','btn')+btn('audit','审核','btn main'):btn('back','返回申请单','btn'));
 }
 function toast(t){if(!t)return;q('.toast')?.remove();clearTimeout(toastTimer);q('.mob').insertAdjacentHTML('beforeend',`<div class="toast" role="status">${e(t)}</div>`);toastTimer=setTimeout(()=>q('.toast')?.remove(),2400)}
 function overlay(content,sheet=false){
@@ -961,6 +970,8 @@ root.onclick=ev=>{
  case 'voidOk':current.status='已作废';api.commit();draw();toast('已作废');break;
  case 'retry':{let msg=api.retry(current);draw();toast(msg);break}
  case 'viewOrder':move('order');break;
+ case 'cancelOrder':ask('取消订单','取消后不能复用原审批结果，确定取消？','cancelOrderOk');break;
+ case 'cancelOrderOk':if(current.orderStatus==='制单'){current.orderStatus='已作废';current.closed=true;current.error='门店取消订单';api.commit();draw();toast('已取消订单')}break;
  case 'audit':{let msg=api.audit(current);draw();toast(msg);break}
  }
 };
@@ -1029,11 +1040,11 @@ let per=t=>apps.filter(a=>a.status===t).length;
 let options=(arr,v)=>arr.map(([id,label])=>`<option value="${id}" ${String(v)===String(id)?'selected':''}>${label}</option>`).join('');
 let tabs=['申请与履约','审批记录','高频门店','配额配置'];
 let cols=[['申请单号','首次申请日','门店','商品','场景','申请量','申请金额','OA 状态','已审核量','已发货量','关联订单','处理结果'],['申请单号','提审时间','门店','审批状态','耗时（分钟）','意见'],['门店','商品','统计期申请单数','当月申请单数','首次申请日','本月是否高频'],['配送仓库','门店','商品','常规上限','是否白名单','新店系数','当前上限','当前阶段']];
-let data=[rows.map(({a,j,p,out})=>[a.id,first(a),a.store,p.name,a.scene,j.qty,'¥'+(j.qty*p.price).toFixed(2),a.status,out,a.shipped||0,a.order||'—',a.error||a.note||a.orderStatus||'—']),apps.flatMap(a=>events(a).map(e=>[a.id,e.at,a.store,e.status,e.elapsed??'—',e.note||'—'])),groups.map(g=>{let rec=apps.filter(a=>a.items.some(i=>i.pid===g.p.id));let count=raw.filter(a=>a.items.some(i=>i.pid===g.p.id)&&first(a).startsWith(S.now.slice(0,7))&&(!scene||a.scene===scene)).length;return [S.store,g.p.name,rec.length,count,rec.map(first).sort()[0],count>=3?'是':'否']}),S.products.filter(p=>!pid||p.id===pid).map(p=>[S.warehouse,S.store,p.name,S.special&&p.id==='100001'?1:p.base,Q.white(p)?'是':'否',S.y,Q.limit(p)??'不限',S.phase==='保护期'&&S.n<5?'普通':S.phase])][part];
+let data=[rows.map(({a,j,p,out})=>[a.id,first(a),a.store,p.name,a.scene,j.qty,'¥'+(j.qty*p.price).toFixed(2),a.status,out,a.shipped||0,a.order||'—',a.error||a.note||a.orderStatus||'—']),apps.flatMap(a=>events(a).map(e=>[a.id,e.at,a.store,e.status,e.elapsed??'—',e.note||'—'])),groups.map(g=>{let rec=apps.filter(a=>a.items.some(i=>i.pid===g.p.id));let count=raw.filter(a=>a.items.some(i=>i.pid===g.p.id)&&first(a).startsWith(S.now.slice(0,7))).length;return [S.store,g.p.name,rec.length,count,rec.map(first).sort()[0],count>=3?'是':'否']}),S.products.filter(p=>!pid||p.id===pid).map(p=>[S.warehouse,S.store,p.name,S.special&&p.id==='100001'?1:p.base,Q.white(p)?'是':'否',S.y,Q.limit(p)??'不限',S.phase==='保护期'&&S.n<5?'普通':S.phase])][part];
 let status=[['审批中',per('审批中'),'#f7b242'],['已通过',per('已通过'),'#1dad83'],['已驳回',per('已驳回'),'#ed6477'],['已撤回',apps.filter(x=>!['审批中','已通过','已驳回'].includes(x.status)).length,'#9da9bb']];
 root.innerHTML=`<style>.db{height:100%;overflow:auto;background:#f4f6fa;padding:18px 24px 32px;color:#162238;font-variant-numeric:tabular-nums}.db .line,.db .legend,.db .kv,.db .graphs,.db .bar,.db .bar div{display:flex;align-items:center;gap:10px}.db h1{font-size:21px;letter-spacing:.3px;margin:0 auto 0 0}.db select,.db button{font:inherit;font-size:13px;line-height:32px;border:1px solid #d9e1ed;border-radius:6px;padding:0 11px;color:#344158;background:white;height:34px}.db button:hover{color:#245bea}.db section,.db .kv>div{background:white;border:1px solid #e2e8f0;border-radius:10px;padding:16px 18px;box-shadow:0 2px 5px #263d6706}.db .kv{margin:15px 0;gap:12px}.db .kv>div{flex:1;color:#637188;font-size:13px}.db .kv strong{display:block;font-size:26px;color:#172538;margin-top:6px}.db .kv small{font-size:12px;font-weight:400;color:#637188;margin-left:5px}.db .graphs{align-items:stretch;margin-bottom:14px;gap:14px}.db .graphs section:first-child{flex:1.7}.db .graphs section:last-child{flex:1}.db h3{font-size:15px;margin:0 auto 0 0}.db .legend{font-size:12px;color:#637188}.db i{width:9px;height:9px;border-radius:2px;display:inline-block;background:#3a72ee;margin-right:5px}.db .bar{margin-top:12px;font-size:12px}.db .bar b{width:100px;font-weight:400}.db .bar div{flex:1;gap:0;display:grid}.db .bar span{height:7px;display:block;margin:1px 0;border-radius:0 3px 3px 0}.db .bar em{width:70px;text-align:right;font-style:normal}.db .status{display:flex;align-items:center;padding:13px 0 6px;gap:25px;justify-content:space-evenly}.db .dbtn{border:none;color:#245bea;height:auto;line-height:22px;padding:0}.db .data{padding:0;overflow:hidden}.db .data .line{padding:5px 18px;gap:18px}.db .line .tab{border:0;font-weight:500;font-size:14px;border-bottom:2px solid transparent;border-radius:0;height:40px;padding:0 3px}.db .line .on{color:#245bea;border-color:#245bea}.db table{width:100%;white-space:nowrap;border-collapse:collapse;font-size:13px}.db th,.db td{text-align:left;padding:10px 14px;border-block:1px solid #ebeff5}.db th{font-weight:500;color:#536580;background:#f7f9fc}.db .mute{font-size:12px;color:#677994}.db .slip{background:#eef4ff;margin:12px 0;padding:13px 19px;border-radius:6px;line-height:1.8}.db tbody tr:hover{background:#f3f8ff}.db .ast{display:flex;gap:12px;justify-content:space-between;align-items:center;margin:10px 0;min-width:120px}</style>
 <div class="db"><div class="line"><h1>超配额申请看板</h1><span class="mute">东区管理中心　/　城东配送中心　/　春和路店</span><select id="d">${options([[7,'近 7 天'],[30,'近 30 天'],[1,'今天']],days)}</select><select id="sc">${options([['','全部场景'],...['团购','门店活动','陈列','其他'].map(t=>[t,t])],scene)}</select><select id="pd">${options([['','全部商品'],...S.products.map(p=>[p.id,p.name])],pid)}</select><button data-k="clear">重置</button><button data-k="info">指标口径</button></div>
-${show?'<div class="slip">按首次提交日期归集，申请单号去重。申请明细取最近一次提交数量，重提按独立审批轮次计入通过率与时长。已审核量汇总成功审核的门店订单，发货量按实际出库量。高频门店按同店同品当月提交至少 3 张不同申请单标记。配额配置展示当前规则，独立于申请日期和场景筛选。</div>':''}
+${show?'<div class="slip">按首次提交日期归集，申请单号去重。申请明细取最近一次提交数量，重提按独立审批轮次计入通过率与时长。已审核量汇总成功审核的门店订单，发货量按实际出库量。高频门店按同店同品当月跨场景提交至少 3 张不同申请单标记。配额配置展示当前规则，独立于申请日期和场景筛选。</div>':''}
 <div class="kv">${metrics.map(([l,n,u])=>`<div>${l}<strong>${n}<small>${n==='—'?'':u}</small></strong></div>`).join('')}</div>
 <div class="graphs"><section><div class="line"><h3>申请量与已审核量</h3><div class="legend"><span><i></i>申请量</span><span><i style="background:#34b9a6"></i>已审核量</span>单位 · 箱</div></div>
 ${groups.map(g=>`<div class="bar"><b>${g.p.name}</b><div><span style="width:${100*g.q/groups[0].q}%;background:#3a72ee"></span><span style="width:${100*g.o/groups[0].q}%;background:#34b9a6"></span></div><em>${g.q} / ${g.o}</em></div>`).join('')||'<p class="mute">暂无申请</p>'}</section><section><h3>当前审批进度</h3><div class="status"><svg width="166" height="166" viewBox="0 0 120 120"><circle cx="60" cy="60" r="49" fill="none" stroke="#edf2f8" stroke-width="13"/>${status.map((x,i)=>`<circle cx="60" cy="60" r="49" fill="none" stroke="${x[2]}" stroke-width="13" pathLength="100" stroke-dasharray="${Math.max(0,x[1]/Math.max(1,apps.length)*100-.7)} 100" stroke-dashoffset="${-100*sum(status.slice(0,i),y=>y[1])/Math.max(1,apps.length)}" transform="rotate(-90 60 60)"/>`).join('')}<text x="60" y="61" font-size="21" font-weight="600" text-anchor="middle" fill="#243453">${apps.length}</text><text x="60" y="76" text-anchor="middle" font-size="9" fill="#637188">申请单</text></svg><div>${status.map(x=>`<div class="ast"><span><i style="background:${x[2]}"></i>${x[0]}</span><b>${x[1]} 张</b></div>`).join('')}</div></div></section></div>
