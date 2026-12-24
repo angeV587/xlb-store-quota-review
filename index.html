@@ -1943,11 +1943,10 @@ window.mountPcApp = function(root,scene){
   const mayVoid=a=>a?.status==='审批中'&&!!a.oaId&&!a.order&&!a.deletedOrder;
   const canRetry=a=>a?.status==='已通过'&&a.retryable&&!a.awaitingPolicy&&!a.order&&!a.deletedOrder&&!a.closed&&!!a.error;
   let reviewChanges=[],confirmedIssues='';
-  let page=scene, doc=null, tab='基本信息', popup='', picker=[], selected=[], timer, box, auditRows=[];
+  let page=scene, doc=null, tab='基本信息', popup='', picker=[], selected=[], timer, box, auditRows=[], audit=null;
   let previous='',pendingFocus='', changed=false, warning='', backScene='',editorToken='';
   const editors=ui.pcEditors ||= {};
   const posted=ui.pcPosted ||= {};
-  const adjustmentPlans=ui.pcAdjustments ||= {};
   function startToken(){ui.pcSerial=(ui.pcSerial||0)+1;return 'p'+ui.pcSerial;}
   const emptyFilter=(saved={})=>Object.fromEntries(['filter','scenarioFilter','status','oaStatus','start','end'].map(k=>[k,saved?.[k]??'']));
   let filters=emptyFilter(ui.pcFilter),scrollY=ui.pcScroll||0,markedId=ui.pcMark||'';
@@ -2162,29 +2161,61 @@ window.mountPcApp = function(root,scene){
   .pca .timeControl.is-empty::after{color:#818a99!important}
   .pca .gridTip{display:none}
   .pca .ordinaryGrid td:nth-child(n+7),.pca .ordinaryGrid th:nth-child(n+7){text-align:right}
-  .pca .auditDialog{width:min(860px,98%)}
-  .pca .auditDialog .modalhead{border:0;padding:14px 16px 8px}
+  .pca .dialog.auditDialog{width:min(1110px,98%)}
+  .pca .auditDialog .modalhead{border:0;padding:14px 16px 10px}
   .pca .auditDialog .modalhead::before{content:'';width:3px;height:18px;background:var(--blue)}
-  .pca .auditDialog .content{padding:0 16px 12px}
-  .pca .auditPolicy{padding:10px 12px;margin-bottom:12px;background:#f7f8fa;border:1px solid var(--line);border-radius:5px;color:#535866;line-height:22px;font-size:13px}
-  .pca .auditPolicy strong{display:block;color:var(--ink);margin-bottom:3px}
-  .pca .auditDialog td:nth-last-child(-n+4),.pca .auditDialog th:nth-last-child(-n+4){text-align:right}
-  .pca .auditDialog td:last-child{color:var(--blue);font-weight:600}
-  .pca .auditDialog :is(th,td):first-child{width:38px;text-align:center}
-  .pca .auditDialog :is(th,td){padding:4px 8px}
-  .pca .auditDialog input[type=checkbox]{cursor:pointer}
-  .pca .auditDialog .auditCounts{padding:9px 0 0;text-align:right;font-size:13px}
+  .pca .auditDialog .content{padding:0 16px 12px;min-height:0}
+  .pca .auditPolicy{padding:8px 12px;margin-bottom:14px;background:#f4f7fd;color:#455575;line-height:21px;font-size:13px;border-radius:4px}
+  .pca .auditDialog .auditFields{grid-template-columns:minmax(0,1fr) minmax(0,1.45fr) minmax(0,1fr);padding-bottom:14px}
+  .pca .auditFields .credential{max-width:100%;min-width:0}
+  .pca .auditDialog :is(th,td){text-align:right;padding:4px 7px;vertical-align:middle}
+  .pca .auditDialog :is(th,td):first-child{width:36px;text-align:center}
+  .pca .auditDialog :is(th,td):nth-child(n+2):nth-child(-n+5){text-align:left}
+  .pca .auditDialog .pcanum:disabled{background:#f4f5f7;color:#929bab}
+  .pca .auditDialog :is(input[type=checkbox],.credential img){cursor:pointer}
+  .pca .auditDialog .pcagrid{max-height:244px}
+  .pca .auditDialog .auditCounts{font-size:13px;text-align:right;margin-top:9px;color:#59637a}
   .pca .auditDialog .ordinaryChanges{margin-top:10px;font-size:13px;line-height:22px}
   .pca .auditDialog .ordinaryChanges:first-child{margin-top:0}
   .pca .auditDialog .ordinaryChanges div{padding:4px 0;border-bottom:1px solid var(--line)}
   .pca .auditDialog .ordinaryChanges div:last-child{border:0}
-  .pca .auditDialog .lnk{font-size:13px;margin-left:6px}
+  .pca .auditDialog .lnk{font-size:13px}
   .pca .auditDialog .modalfoot{padding:12px 16px;flex-wrap:wrap}
-  @container(max-width:720px){
-    .pca .auditDialog :is(th,td){padding:3px 5px}
+  .pca .auditDialog .modalfoot :first-child{margin-right:auto}
+  .pca .auditDialog .modalfoot [data-act=excess]{min-width:152px}
+  .pca .auditDialog .auditMeta{display:none}
+  .pca .auditDialog .auditProduct{display:block;white-space:normal;overflow-wrap:anywhere;min-width:84px;max-width:180px}
+  .pca .auditDialog .issues{padding-top:8px}
+  .pca .dialog.auditConfirm{width:min(460px,96%)}
+  .pca .auditConfirm .content{overflow-wrap:anywhere}
+  .pca .auditConfirm p:last-child{margin:0}
+  @container(max-width:1080px){
+    .pca .auditDialog :is(td,th){padding:4px}
     .pca .auditDialog :is(th,td):is(:nth-child(3),:nth-child(4)){display:none}
-    .pca .auditDialog .content{padding:0 10px 8px}
+    .pca .auditDialog .auditMeta{display:block;color:#68738b;font-size:12px}
+  }
+  @container(max-width:900px){
+    .pca .auditDialog .auditFields{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+    .pca .auditDialog .auditFields label:nth-child(2){grid-row:2;grid-column:span 2}
+    .pca .auditDialog .content{padding-inline:10px}
     .pca .auditDialog .modalfoot{padding:9px 10px}
+    .pca .auditDialog .auditProduct{min-width:76px}
+    .pca .auditDialog .auditMeta{white-space:normal}
+    .pca .auditDialog .pcanum{width:68px}
+  }
+  @container(max-width:520px){
+    .pca .auditDialog .auditFields{grid-template-columns:minmax(0,1fr)}
+    .pca .auditDialog .auditFields label:nth-child(2){grid-column:1}
+    .pca .auditDialog .modalfoot [data-act=excess]{min-width:124px}
+  }
+
+  @container(max-width:760px){
+    .pca .auditDialog :is(th,td){padding-inline:2px}
+    .pca .auditDialog :is(th,td):first-child{width:26px}
+    .pca .auditDialog .pcanum{width:62px;padding-inline:5px}
+    .pca .auditDialog .auditProduct{min-width:68px}
+    .pca .auditDialog th{white-space:normal;line-height:16px;text-wrap:balance}
+    .pca .auditDialog .auditMeta{overflow-wrap:anywhere}
   }
   @container(max-width:790px){
     .pca .gridTip{display:flex;align-items:center;gap:4px;justify-content:flex-end;color:#586881;font-size:12px;line-height:22px}
@@ -2302,46 +2333,212 @@ window.mountPcApp = function(root,scene){
       '按 '+p.multiple+' '+p.unit+' 的倍数调整';
     return '<div>'+esc(p.name)+'　'+x.current+' '+esc(p.unit)+' → '+(x.normal?x.normal+' '+esc(p.unit):'移出普通订单')+'（'+esc(reason)+'）</div>';
   }
+  // All edits belong to this review until the store confirms one of the two paths.
+  function startAudit(saved=null){
+    const form=saved?clone(saved):api.blank('门店订单');
+    form.photos||=[];
+    const rows=auditRows.filter(candidate).filter(x=>!saved||x.pid===saved.items[0].pid);
+    const amounts=new Map(rows.map(x=>[x.pid,saved?saved.items[0].qty:x.qty]));
+    const chosen=new Set(saved?rows.map(x=>x.pid):[]);
+    audit={form,rows,amounts,chosen,prompt:null,busy:false,scroll:null};
+    popup='excess';
+  }
+  function auditLines(){
+    const {form,rows,amounts,chosen}=audit;
+    return rows.filter(x=>chosen.has(x.pid)).map(x=>{
+      const line={...x,qty:amounts.get(x.pid)};
+      if(form.id){
+        line.want=form.items[0].want;
+        line.latestWant=x.want;
+      }
+      return line;
+    })
+  }
+  function auditPrompt(){
+    const p=audit.prompt;
+    return `<div class="modal"><div class="dialog auditConfirm" role="dialog" aria-label="${p.title}">
+      <div class="modalhead">${p.title}${button('×','auditBack','push close','aria-label="返回"')}</div>
+      <div class="content">${p.body}</div>
+      <div class="modalfoot">${button(p.yes?'取消':'返回','auditBack')}${p.yes?button(p.yes,'auditYes','primary'):''}</div>
+    </div></div>`
+  }
   function auditDialog(){
-    const rows=auditRows.filter(candidate),other=auditRows.filter(x=>!candidate(x));
-    const fresh=rows.filter(x=>!hasDraft(x)),drafts=rows.length-fresh.length;
-    const heading=rows.length?'友情提示':'调整商品';
-    let content='',actions=button('取消','close');
+    if(audit.prompt)return auditPrompt();
+    const {form,rows,amounts,chosen}=audit;
+    const other=auditRows.filter(x=>!candidate(x));
+    const active=rows.filter(x=>form.id||!hasDraft(x));
+    const title=rows.length?'超配额申请':'调整商品';
+    let content='',actions='';
     if(rows.length){
-      content=fresh.length?'<div class="auditPolicy"><strong>以下商品可申请超配额，请勾选需要申请的商品。</strong>'+
-        '申请数量默认带出超出部分，已扣除同笔已申请量，可在申请单中修改。<br>'+
-        '保存或提交申请后，普通订单按可订量调整，未勾选的商品不发起申请。'+
-        (drafts?'<br>已有申请的商品请点击「继续申请」，原申请单会保留。':'')+'</div>':
-        '<div class="auditPolicy"><strong>以下商品已有超配额申请。</strong>点击「继续申请」打开原申请单，核对数量后继续办理。点击「仅调整数量」只调整普通订单，保留原申请单。</div>';
-      const all=fresh.length?'<input type="checkbox" data-audit-all aria-label="全选" title="全选">':'';
-      content+=table([all,'商品名称','商品代码','规格','单位','要货数量','本单可留','已申请','本次可申请'],rows.map(x=>{
-        const p=product(x.pid),draft=hasDraft(x);
-        const check=draft?'':'<input type="checkbox" data-audit-pid="'+p.id+'" aria-label="选择'+esc(p.name)+'">';
-        return row([check,esc(p.name)+(draft?link('继续申请','resumeDraft:'+p.id):''),p.id,esc(p.spec),esc(p.unit),fmt(x.want),fmt(x.normal),fmt(x.occupied),fmt(x.qty)]);
+      const policy=form.id?'继续编辑申请单 '+esc(form.id)+'，保存或提交时沿用原单号。':
+        active.length?'勾选商品后可修改申请数量。普通订单按可订量调整，未勾选的商品不发起申请。':'以下商品已有申请，请点击「继续申请」核对原单。';
+      content=`<div class="auditPolicy">${policy}</div>`;
+      if(form.id&&form.note)content+=`<div class="notice">驳回原因　${esc(form.note)}</div>`;
+      if(active.length){
+        const uploaded=form.photos.map((src,i)=>`<img data-act="auditView:${i}" src="${esc(src)}" alt="图片凭证${i+1}">${button('×','auditRemove:'+i,'close','aria-label="移除凭证"')}`).join('');
+        content+=`<div class="fields auditFields">
+          <label><span><em>*</em>申请原因</span><select data-input="scene" aria-label="申请原因"><option value="">请选择</option>${options(api.reasonNames(),form.scene)}</select></label>
+          <label><span>申请说明</span><input data-input="remark" aria-label="申请说明" placeholder="请输入申请说明" value="${esc(form.remark)}"></label>
+          <label><span>图片凭证</span><div class="credential">${uploaded}${form.photos.length<9?button('＋ 上传','auditPhoto'):''}<input type="file" accept="image/png,image/jpeg" multiple hidden></div></label>
+        </div>`;
+      }
+      const checkAll=active.length?'<input type="checkbox" data-audit-all aria-label="全选" title="全选">':'';
+      const headers=[checkAll,'商品名称','商品代码','规格','单位','要货数量','普通量','已申请','差额','申请数量','预计合计','可申请量','配送价','申请金额'];
+      content+=table(headers,rows.map(x=>{
+        const p=product(x.pid),id=p.id,prior=!form.id&&hasDraft(x),name=esc(p.name);
+        const check=prior?'':`<input type="checkbox" data-audit-pid="${id}" aria-label="选择${name}" ${chosen.has(id)?'checked':''}>`;
+        const input=prior?button('继续申请','resumeDraft:'+id,'lnk'):
+          `<input type="number" class="pcanum" min="1" step="${p.multiple}" data-audit-qty="${id}" aria-label="${name}申请数量" value="${esc(amounts.get(id)||'')}" ${chosen.has(id)?'':'disabled'}>`;
+        return row([check,`<span class="auditProduct">${name}</span><small class="auditMeta">${id}　${esc(p.spec)}</small>`,id,esc(p.spec),esc(p.unit),fmt(x.want),fmt(x.normal),fmt(x.occupied),fmt(x.qty),input,
+          `<span class="qtylabel" data-estimate="${id}">—</span>`,fmt(maxQty(p)),p.price.toFixed(2),`<span data-cost="${id}">—</span>`])
       }).join(''));
-      content+='<div class="auditCounts">共 '+rows.length+' 条'+(fresh.length?'　已选 <span data-audit-count aria-live="polite">0</span> 条':'')+'</div>';
+      content+='<div class="auditCounts" aria-live="polite">共 '+rows.length+' 条　已选 <span data-audit-count>0</span> 条</div><div class="issues" role="alert"></div>';
+      if(active.length)actions+=button('保存草稿','auditSave','','disabled');
     }
-    if(other.length){
-      content+='<div class="ordinaryChanges"><strong>'+(rows.length?'其他商品仅调整普通订购量':'请核对普通订购量')+'</strong>'+other.map(adjustmentText).join('')+'</div>';
+    if(other.length)content+='<div class="ordinaryChanges"><strong>'+(rows.length?'其他商品仅调整普通订购量':'请核对普通订购量')+'</strong>'+other.map(adjustmentText).join('')+'</div>';
+    actions+=button('仅调整数量','adjust',rows.length?'':'primary');
+    if(rows.length)actions+=button('申请超配额','excess','primary','disabled');
+    return `<div class="modal"><div class="dialog auditDialog" role="dialog" aria-label="${title}">
+     <div class="modalhead">${title}${button('×','close','push close','aria-label="关闭"')}</div>
+     <div class="content">${content}</div>
+     <div class="modalfoot">${form.id?button('返回选品','auditReset'):button('取消','close')}${actions}</div>
+    </div></div>`
+  }
+  function auditControls(){
+    if(!audit.rows.length||audit.prompt)return;
+    const {chosen,amounts}=audit;
+    const all=lookup('[data-audit-all]'),checks=[...box.querySelectorAll('[data-audit-pid]')];
+    for(const c of checks){
+      const id=c.dataset.auditPid,x=audit.rows.find(i=>i.pid===id);
+      const n=amounts.get(id),input=lookup('[data-audit-qty="'+id+'"]');
+      c.checked=chosen.has(id);
+      input.disabled=!c.checked;
+      c.closest('tr').classList.toggle('is-current',c.checked);
+      const valid=n>0&&Number.isSafeInteger(n);
+      lookup('[data-estimate="'+id+'"]').textContent=c.checked&&valid?fmt(x.normal+x.occupied+n):'—';
+      lookup('[data-cost="'+id+'"]').textContent=c.checked&&valid?(product(id).price*n).toFixed(2):'—';
+      input.setAttribute('aria-invalid',String(c.checked&&(!valid||!!api.submissionIssue({...x,qty:n},true))));
     }
-    actions+=button('仅调整数量','adjust',fresh.length?'':'primary');
-    if(fresh.length)actions+=button('申请超配额','excess','primary','disabled');
-    return '<div class="modal"><div class="dialog auditDialog" role="dialog" aria-label="'+heading+'"><div class="modalhead">'+heading+button('×','close','push close')+'</div><div class="content">'+content+'</div><div class="modalfoot">'+actions+'</div></div></div>';
+    if(all){
+      all.checked=chosen.size===checks.length;
+      all.indeterminate=chosen.size>0&&!all.checked;
+    }
+    for(const b of box.querySelectorAll('[data-act^="resumeDraft:"]')){
+      b.disabled=chosen.size>0;b.title=chosen.size?'请取消勾选后再继续原申请':'';
+    }
+    lookup('[data-audit-count]').textContent=chosen.size;
+    const apply=lookup('[data-act=excess]'),save=lookup('[data-act=auditSave]');
+    if(save)save.disabled=!chosen.size||audit.busy;
+    apply.disabled=!chosen.size||audit.busy;
+    apply.textContent=chosen.size&&chosen.size<checks.length?'申请超配额（'+chosen.size+'/'+checks.length+'）':'申请超配额';
+    const errors=auditLines().map(i=>problem(i,true,true)).filter(Boolean);
+    lookup('.auditDialog .issues').innerHTML=errors.length?'<div class="fieldError">'+errors.map(esc).join('<br>')+'</div>':'';
   }
   function selectAudit(t){
-    const checks=Array.from(box.querySelectorAll('[data-audit-pid]')),all=lookup('[data-audit-all]');
-    if(t===all)checks.forEach(c=>c.checked=t.checked);
-    const checked=checks.filter(c=>c.checked);
-    all.checked=checked.length===checks.length;
-    all.indeterminate=checked.length>0&&!all.checked;
-    lookup('[data-audit-count]').textContent=checked.length;
-    lookup('[data-act=excess]').disabled=!checked.length;
-    lookup('[data-act=adjust]').disabled=!!checked.length;
-    box.querySelectorAll('[data-act^="resumeDraft:"]').forEach(b=>{
-      b.disabled=!!checked.length;
-      b.title=checked.length?'请取消勾选后再继续原申请':'';
-    });
+    const ids=t.hasAttribute('data-audit-all')?[...box.querySelectorAll('[data-audit-pid]')].map(c=>c.dataset.auditPid):[t.dataset.auditPid];
+    for(const id of ids)t.checked?audit.chosen.add(id):audit.chosen.delete(id);
+    auditControls()
   }
+  function askAudit(title,body,yes,action){
+    if(!audit.prompt){
+      const grid=lookup('.auditDialog .pcagrid');
+      audit.scroll=[lookup('.auditDialog .content').scrollTop,grid?.scrollTop||0,grid?.scrollLeft||0];
+    }
+    audit.prompt={title,body,yes,action};render();
+  }
+  function returnToAudit(message='',field=''){
+    audit.prompt=null;render();
+    const target=field&&lookup(field);
+    if(target){target.focus();target.scrollIntoView({block:'nearest',inline:'nearest'})}
+    notice(message)
+  }
+  function endAudit(message){
+    popup='';audit=null;auditRows=[];api.commit();render();notice(message)
+  }
+  function adjustAudit(){
+    const fresh=quotaRows();
+    adjustOrdinary(fresh);
+    endAudit(order.length?'已调整普通订购量，请核对后审核':'调整后没有可审核的有效商品')
+  }
+  function submitAudit(submit,confirmed=''){
+    const {form,chosen,rows}=audit;
+    if(audit.busy||!chosen.size)return;
+    const lines=auditLines();
+    const bad=lines.find(i=>!Number.isSafeInteger(i.qty)||i.qty<=0);
+    if(bad)return returnToAudit(product(bad.pid).name+' 申请数量须为正整数','[data-audit-qty="'+bad.pid+'"]');
+    if(submit&&!api.reasonNames().includes(form.scene)){
+      form.scene='';
+      return returnToAudit('请选择已启用的申请原因','[data-input=scene]');
+    }
+    for(const line of lines){
+      const src=order.find(x=>x.pid===line.pid),old=hasDraft(line);
+      if(sourceChanged(line)||occupiedChanged(line)||!src||src.want!==line.current||Number(src.original??src.want)!==(line.latestWant??line.want)||(old&&old.id!==form.id))
+        return returnToAudit('原单或已申请量已变化，请关闭弹窗重新审核');
+    }
+    const changes=lines.filter(x=>!api.quotaChange(x)&&api.left(product(x.pid))!==x.cap);
+    if(changes.length){
+      const updates=changes.map(x=>api.quotaReview(x));
+      const body=updates.map((q,i)=>esc(product(q.pid).name)+'　普通量 '+fmt(q.normal)+'，差额 '+fmt(q.qty)+'，本次申请 '+fmt(changes[i].qty)+'，预计合计 '+fmt(q.normal+q.occupied+changes[i].qty)).join('<br>');
+      return askAudit('核对最新配额',body,'确认数量',()=>{
+        for(const change of updates){
+          const row=rows.find(x=>x.pid===change.pid);
+          Object.assign(row,{normal:change.normal,qty:change.qty,cap:change.cap,occupied:change.occupied,sourceOccupied:change.occupied});
+        }
+        returnToAudit('请核对最新普通量及已填写的申请数量')
+      });
+    }
+    const issues=lines.map(i=>submit?api.submissionIssue(i,true):api.quotaChange(i));
+    const errors=issues.filter(Boolean);
+    if(errors.length&&(!submit||lines.length===1)){
+      const first=lines[issues.findIndex(Boolean)];
+      return returnToAudit(errors[0],'[data-audit-qty="'+first.pid+'"]');
+    }
+    const sig=JSON.stringify([submit,form.scene,lines.map(i=>[i.pid,i.qty,i.cap]),issues]);
+    if((submit||lines.length>1)&&confirmed!==sig){
+      const count=lines.length-errors.length;
+      const body=!submit?'将按商品保存 '+lines.length+' 张制单申请，确认保存？':
+        errors.length?'<p>'+(count?count+' 张提交 OA，':'')+errors.length+' 张保留制单，调整后可单独审核。</p><div class="fieldError">'+errors.map(esc).join('<br>')+'</div>':
+        '<p>申请原因　'+esc(form.scene)+'</p><p>本次申请 '+lines.length+' 种商品，共 '+fmt(total(lines,x=>x.qty))+' '+esc(product(lines[0].pid).unit)+'，'+(lines.length>1?'按商品分别提交 '+lines.length+' 张申请单。':'确认提交 OA 审批？')+'</p>';
+      return askAudit(submit?'提交 OA 审批':'保存超配额申请单',body,!submit?'确认保存':count?'确认提交':'保留制单',()=>submitAudit(submit,sig));
+    }
+    form.items=lines;form.reviewedPids=lines.map(i=>i.pid);
+    const err=api.save(form,submit);
+    if(err)return returnToAudit(err);
+    lines.forEach(applyOrderLine);
+    adjustOrdinary(quotaRows().filter(x=>!chosen.has(x.pid)));
+    delete editors[form.id];if(ui.pcLastEditor===form.id)delete ui.pcLastEditor;
+    const ids=form.splitIds||[form.id];
+    s.focus=ui.pcMark=markedId=form.id;
+    const result=form.dispatchNotice||(submit?'已提交 OA 审批':'已保存草稿');
+    endAudit(result+'　'+ids.join('、')+(order.length?'。请核对后审核普通订单。':'。调整后原单无可订商品。'));
+  }
+  function auditAction(action,id){
+    if(audit.prompt){
+      if(action==='auditBack'||action==='close')return returnToAudit();
+      if(action==='auditYes')return audit.prompt.action();
+      return;
+    }
+    const {form,chosen}=audit;
+    switch(action){
+      case 'close':popup='';audit=null;render();return;
+      case 'auditReset':startAudit();render();return;
+      case 'resumeDraft':{
+        const saved=pendingDraft(product(id));
+        if(!saved||chosen.size)return notice('请重新核对商品及申请状态');
+        startAudit(saved);render();return
+      }
+      case 'auditPhoto':lookup('.auditDialog input[type=file]').click();return;
+      case 'auditRemove':form.photos.splice(Number(id),1);render();return;
+      case 'auditView':return askAudit('图片凭证',`<img alt="申请凭证" style="display:block;max-width:100%;max-height:320px;margin:auto" src="${esc(form.photos[id])}">`);
+      case 'adjust':
+        if(chosen.size||form.scene||form.remark.trim()||form.photos.length||audit.busy)
+          return askAudit('仅调整数量','普通订单将按可订量调整，本次不发起超配额申请。已填写的申请内容不会保存。','确认调整',adjustAudit);
+        return adjustAudit();
+      case 'auditSave':return submitAudit(false);
+      case 'excess':return submitAudit(true);
+    }
+  }
+
   function quotaUpdates(){
     if(doc.source!=='门店订单')return [];
     const updates=[];
@@ -2352,9 +2549,9 @@ window.mountPcApp = function(root,scene){
     }
     return updates;
   }
-  function problem(x,strict=true){
+  function problem(x,strict=true,fromOrder=doc?.source==='门店订单'){
     if(!(x.qty>0&&Number.isSafeInteger(x.qty)))return product(x.pid).name+' 申请数量须为正整数';
-    return strict?api.submissionIssue(x,doc.source==='门店订单'):'';
+    return strict?api.submissionIssue(x,fromOrder):'';
   }
   function checkQuantities(focus=false,strict=true){
     if(page!=='pcapply'||!editable(doc))return true;
@@ -2554,6 +2751,15 @@ window.mountPcApp = function(root,scene){
       }
     }
     if(page==='pcapply'&&editable(doc))checkQuantities();
+    if(popup==='excess'&&audit){
+      auditControls();
+      if(!audit.prompt&&audit.scroll){
+        const grid=lookup('.auditDialog .pcagrid');
+        lookup('.auditDialog .content').scrollTop=audit.scroll[0];
+        if(grid){grid.scrollTop=audit.scroll[1];grid.scrollLeft=audit.scroll[2]}
+        audit.scroll=null;
+      }
+    }
     if(popup){
       const modal=lookup('.modal');
       const body=lookup('.dialog');
@@ -2563,7 +2769,7 @@ window.mountPcApp = function(root,scene){
     }else if(pendingFocus){
       lookup('[data-act="'+pendingFocus+'"]')?.focus({preventScroll:true});pendingFocus='';
     }
-    if(page==='pcorder')api.help('门店订单 · 审核',['录入和保存时保留要货数量。点击「审核」按配送日剩余可订量校验。','仓和商品在有效白名单内，且超出部分仍有可申请数量时，勾选所需商品再点击「申请超配额」。','不申请时点击「仅调整数量」。关闭弹窗保留原数量。']);
+    if(page==='pcorder')api.help('门店订单 · 审核',['录入和保存时保留要货数量。点击「审核」按配送日剩余可订量校验。','在审核弹窗勾选符合条件的商品，逐品修改数量，选一次申请原因。点击「申请超配额」确认后按品送审，或先保存草稿。','点击「仅调整数量」只调整普通量。保存或提交成功后留在门店订单，核对普通量后再审核。']);
     else if(page==='pclist')api.help('超配额申请单 · 记录',['从「配送 → 业务操作 → 超配额申请单」独立进入。点击申请单号查看详情，点击关联门店订单号查看该订单。','每种商品对应一张申请单，审批、作废和出单互相独立。','已生成订单只处理原单。仅保存失败且无关联订单时提供重试。']);
     else if(editable(doc))api.help('超配额申请单 · '+doc.source,[doc.id?'已保存的申请单只可编辑原商品。审批驳回后恢复制单，修改后可重新审核。':doc.source==='门店订单'?'只带入订单审核时勾选的商品。申请数量可修改，请核对预计合计。':'独立新增可选择多种商品，逐品填写申请数量。','库存不足或数量不符合订购倍数的商品可修改后再提交。','保存和审核均按商品拆单。符合条件的单品提交 OA，未通过校验的单品保留制单。']);
     else if(doc.status==='审批中')api.help('超配额申请单 · 审批中',['本轮审批期间申请内容锁定。','点击「作废」同时撤回本轮 OA 审批，成功后申请单不可再次编辑。']);
@@ -2584,6 +2790,14 @@ window.mountPcApp = function(root,scene){
         t.parentElement.classList.toggle('is-empty',!t.value);
       }
       if(k==='keyword')box.querySelectorAll('.content tbody tr').forEach(tr=>tr.hidden=!tr.innerText.includes(t.value.trim())&&!tr.textContent.includes(t.value.trim()));
+      if(popup==='excess'&&audit){
+        if(k==='remark'||k==='scene')audit.form[k]=t.value;
+        if(t.dataset.auditQty){
+          audit.amounts.set(t.dataset.auditQty,Number(t.value)||0);
+          auditControls()
+        }
+        return
+      }
       if(k==='remark'||k==='scene'){doc[k]=t.value;changed=true;}
       if(t.dataset.qty){
         const x=items().find(i=>i.pid===t.dataset.qty);
@@ -2604,23 +2818,35 @@ window.mountPcApp = function(root,scene){
     box.addEventListener('input',()=>api.remember?.());
     box.onkeydown=event=>{
       if(popup&&event.key==='Tab'){
-        const fields=Array.from(box.querySelectorAll('.modal button:enabled,.modal input:enabled,.modal textarea:enabled')).filter(a=>a.getClientRects().length>0);
+        const fields=Array.from(box.querySelectorAll('.modal button:enabled,.modal input:enabled,.modal textarea:enabled,.modal select:enabled')).filter(a=>a.getClientRects().length>0);
         if(fields.length){event.preventDefault();fields[(fields.indexOf(event.target)+(event.shiftKey?-1:1)+fields.length)%fields.length].focus();}
         return;
       }
       if(event.key==='Enter'&&event.target.dataset.input==='filter')handle('search');
-      if(event.key==='Enter'&&event.target.dataset.qty)event.target.blur();
+      if(event.key==='Enter'&&(event.target.dataset.qty||event.target.dataset.auditQty))event.target.blur();
       if(event.key==='Escape'&&popup)handle('close');
     };
     box.onchange=event=>{
       const t=event.target;
+      if(popup==='excess'&&audit&&t.dataset.input==='scene')audit.form.scene=t.value;
       if(t.type==='file'&&t.files[0]){
-        const target=doc,files=Array.from(t.files).slice(0,9-target.photos.length);
+        const current=popup==='excess'?audit:null,target=current?current.form:doc;
+        const files=Array.from(t.files).filter(f=>/^image\/(png|jpeg)$/.test(f.type)).slice(0,9-target.photos.length);
+        if(current){current.busy=true;auditControls()}
         Promise.all(files.map(f=>new Promise(resolve=>{
           const r=new FileReader();
           r.onload=()=>resolve(r.result);r.onerror=()=>resolve('');
           r.readAsDataURL(f);
-        }))).then(images=>{if(doc===target&&editable(doc)&&page==='pcapply'){doc.photos.push(...images.filter(Boolean));changed=true;render();}});
+        }))).then(images=>{
+          if(current){
+            if(current!==audit)return;
+            current.busy=false;
+            target.photos.push(...images.filter(Boolean).slice(0,9-target.photos.length));
+            render();
+          }else if(doc===target&&editable(doc)&&page==='pcapply'){
+            doc.photos.push(...images.filter(Boolean));changed=true;render();
+          }
+        });
       }
       if(t.matches('[data-audit-all],[data-audit-pid]'))selectAudit(t);
       if(t.dataset.pick)selected=t.checked?[...selected,t.dataset.pick]:selected.filter(id=>id!==t.dataset.pick);
@@ -2628,6 +2854,7 @@ window.mountPcApp = function(root,scene){
     };
   }
   function handle(action,id){
+    if(popup==='excess'&&audit)return auditAction(action,id);
     if(action.startsWith('cause'))return causeAction(action,id);
     switch(action){
       case 'scrollPrev':
@@ -2669,31 +2896,7 @@ window.mountPcApp = function(root,scene){
         if(!order.length||order.some(x=>!Number.isInteger(x.want)||(!x.want&&!x.original)))return notice('请添加商品并填写有效的要货数量');
         auditRows=quotaRows();
         if(!auditRows.length)return notice(!s.canOrder?'当前为非下单日，请在允许下单时审核':!order.some(x=>x.want>0)?'原单没有可审核的有效商品':'门店订单校验通过');
-        popup='excess';break;
-      case 'adjust':
-        adjustOrdinary(auditRows);popup='';api.commit();render();
-        return notice(order.some(x=>x.want>0)?'已调整普通订购量，请核对后审核':'调整后没有可审核的有效商品');
-      case 'resumeDraft':{
-        const draft=pendingDraft(product(id));
-        if(!draft)return notice('申请状态已变化，请重新审核原单');
-        showDoc(draft);
-        adjustmentPlans[doc.id]=clone(auditRows);
-        render();return notice('已打开原申请 '+draft.id+'，请核对后继续编辑');
-      }
-      case 'excess':{
-        const ids=Array.from(box.querySelectorAll('[data-audit-pid]:checked'),t=>t.dataset.auditPid);
-        const lines=auditRows.filter(x=>ids.includes(x.pid)&&candidate(x)&&!hasDraft(x));
-        if(!lines.length||lines.length!==ids.length)return notice('请重新核对可申请的商品');
-        const unsaved=editors['门店订单'];
-        if(staleNew(unsaved))forget(unsaved);
-        if(unsaved&&!staleNew(unsaved)&&unsaved.items.length===lines.length&&
-          lines.every(i=>unsaved.items.some(j=>linked(j)&&i.pid===j.pid&&i.want===(j.latestWant??j.want)&&i.normal===j.normal&&i.occupied===j.occupied))){
-          showDoc(unsaved);
-        }else begin('门店订单',lines);
-        doc.reviewedPids=lines.map(i=>i.pid);
-        adjustmentPlans[doc.draftKey]=clone(auditRows);
-        break;
-      }
+        startAudit();break;
       case 'void':
         if(mayVoid(doc))popup='void';
         break;
@@ -2753,7 +2956,6 @@ window.mountPcApp = function(root,scene){
         if(action==='save'&&doc.items.length>1){popup='saveSplit';break;}
         const key=editorKey(doc);
         const token=editorToken;
-        const planKey=doc.id||doc.draftKey;
         const msg=api.save(doc,submitting);popup='';
         const ids=doc.splitIds?.length?doc.splitIds:[doc.id];
         if(msg){render();return notice(msg);}
@@ -2761,11 +2963,6 @@ window.mountPcApp = function(root,scene){
         delete editors[key];forget(doc);if(ui.pcLastEditor===key)delete ui.pcLastEditor;
         if(doc.source==='门店订单'){
           doc.items.forEach(applyOrderLine);
-          const plan=adjustmentPlans[planKey];
-          if(plan){
-            adjustOrdinary(plan.filter(r=>!doc.items.some(i=>linked(i)&&i.pid===r.pid)));
-            delete adjustmentPlans[planKey];
-          }
           api.commit();
         }
         s.focus=markedId=ui.pcMark=doc.id;
