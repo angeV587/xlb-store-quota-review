@@ -2970,6 +2970,54 @@ header,footer,.tabs,.status,.nav,.head,.top,.search,.h,.rail,.cats,.row,.kv,.num
  .quota-actions .btn{margin-left:auto;width:auto;min-width:112px}
  .mob .sheet:has(.quota-scroll)>.actions{margin:0;padding:12px 16px;justify-content:flex-end;border-top:var(--stroke)}
 
+ /* SOM 申请单的商品明细。保持补发申请图文、订货数据区和步进器的相对层次。 */
+ .det .item[data-row]{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding-block:12px;color:var(--ink);font-size:14px;line-height:20px}
+ .det .sku-head{display:flex;align-items:flex-start;gap:8px}
+ .det .sku-head .pic{width:72px;height:72px}
+ .det .sku-info{min-width:0;flex:1}
+ .det .sku-title{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:8px}
+ .det .sku-name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font:500 16px/22px "PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink)}
+ .det .sku-remove{display:grid;place-items:center;flex:none;color:var(--fade);width:32px;height:32px;margin:-5px 0;justify-items:end;padding-right:2px}
+ .det .sku-info dl{display:flex;flex-wrap:wrap;column-gap:12px;row-gap:4px;margin:0}
+ .det .sku-info dl+dl{margin-top:4px}
+ .det .sku-info dl>div{display:flex;gap:4px;min-width:0}
+ .det .sku-info dl>div:first-child{flex-basis:44%}
+ .det .sku-info dl>div:last-child{flex:1 1 42%}
+ .det :is(.sku-info,.sku-data) :is(dt,dd){font-size:12px;line-height:16px;margin:0}
+ .det :is(.sku-info,.sku-data) dt{color:var(--fade);flex:none}
+ @container(min-width:361px){
+  .det .sku-info dt:after{content:'：'}
+  .det .sku-info dl>div{gap:0}
+ }
+ .det .sku-info dd{color:#434955;overflow-wrap:anywhere}
+ .det .sku-data{background:#f8f9fa;border-radius:4px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px;margin:0;padding:8px}
+ .det .sku-data>div{display:flex;justify-content:space-between;flex-wrap:wrap;align-items:baseline;gap:2px 6px;padding-inline:4px;min-width:0}
+ .det .sku-data>div:nth-child(2n){padding-left:12px}
+ .det .sku-data>div:nth-child(odd){padding-right:12px}
+ .det .sku-data dd{color:var(--ink);font-weight:500;text-align:right;margin-left:auto;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+ .det .sku-data .sku-total :is(dt,dd){color:var(--blue);font-weight:500}
+ .det .sku-request,.det .sku-pricing{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px}
+ .det .sku-request .sku-count{display:flex;align-items:baseline;flex:1;gap:2px 8px;flex-wrap:wrap;min-width:86px}
+ .det .sku-count small{color:var(--fade);overflow-wrap:anywhere}
+ .det .sku-request .step{margin-left:auto}
+ .det .sku-pricing{color:var(--fade);font-size:12px;line-height:16px;align-items:baseline;overflow-wrap:anywhere}
+ .det .sku-unit-price{color:#434955;font-variant-numeric:tabular-nums}
+ .det .sku-amount{display:flex;align-items:baseline;gap:4px;flex-wrap:wrap;justify-content:flex-end;margin-left:auto;max-width:100%}
+ .det .sku-amount .money{font-variant-numeric:tabular-nums;max-width:100%}
+ .det .sku-amount .money small{margin-right:2px}
+ .det .sku-result{display:flex;align-items:baseline;justify-content:space-between;font-size:14px}
+ .det .sku-request b,.det .sku-result b{font-size:16px;font-weight:500;color:var(--ink);overflow-wrap:anywhere}
+ .det .item .note{display:flex;align-items:center;justify-content:space-between;gap:8px}
+ .det .item .note button{flex:none;font-size:14px}
+ @container(max-width:360px){
+  .det .sku-info dl{column-gap:8px}
+  .det .sku-info dl>div:first-child{flex-basis:49%}
+  .det .sku-info dl>div:last-child{flex:1 1 42%}
+  .det .sku-data>div:nth-child(n){padding:0}
+  .det .sku-data{column-gap:16px}
+  .det .sku-request .step input{width:50.91px}
+ }
+
  </style>
 `;
 
@@ -3024,6 +3072,39 @@ function cart(){
  <div class="h space">${money(p.price,p.unit)}${step(p,i.qty)}</div>
 </div></div>`}).join('')}</div>`:empty(search?'暂无匹配的商品':'暂无商品')+`<div style="text-align:center">${btn('pick','去选品','btn main')}</div>`}</main><div class="foot pay"><div class="flex">${tick('toggleall',all,'全选')}<small>全选</small></div><div class="actions"><div>${money(selected.reduce((a,i)=>a+find(i.pid).price*i.qty,0))}<div class="hint">品项 <b>${selected.length}</b>　数量 <b>${total(selected)}</b></div></div>${btn('checkout',ordinary?'结算':'填写申请','btn main',selected.length?'':'disabled')}</div></div>`+tabbar();
 }
+function applicationItem(a,i,editable,frozen){
+ const p=snapshotProduct(i,!frozen),origin=a.source==='门店订单'&&linkedLine(i);
+ const limit=frozen?i.limit:api.limit(p),left=frozen?i.left:api.left(p),max=frozen?i.maxQty:maxQty(p);
+ const pair=(label,value,cls='')=>`<div class="${cls}"><dt>${label}</dt><dd>${e(value)}</dd></div>`;
+ const amount=n=>n===undefined?'—':n===null?'不限':n+' '+p.unit;
+ const qty=n=>n==null?'—':amount(n);
+ const shipped=a.done?.find(d=>d.pid===i.pid);
+ const problem=editable?rowProblem(i):'';
+ return `<div class="item" data-row="${p.id}">
+  <div class="sku-head">
+   ${pic(p)}
+   <div class="sku-info">
+    <div class="sku-title"><b class="sku-name" title="${e(p.name)}">${e(p.name)}</b>${editable&&!boundItem(p.id)?glyph('remove:'+p.id,'trash','移除'+e(p.name),18,'sku-remove'):''}</div>
+    <dl>${pair('商品代码',p.id)}${pair('规格',p.spec)}</dl>
+    <dl>${pair('配送单位',p.unit)}${pair('订购倍数',p.multiple)}</dl>
+   </div>
+  </div>
+  <dl class="sku-data">
+   ${pair('配送日上限',amount(limit))}${pair('剩余可订',amount(left))}
+   ${origin?pair('原要货量',qty(i.latestWant??i.want))+pair('普通订购量',qty(i.normal))+pair('已申请量',qty(i.occupied||0))+pair('预计合计',qty(Number(i.normal||0)+i.qty+Number(i.occupied||0)),'sku-total'):''}
+  </dl>
+  <div class="sku-request">
+   <div class="sku-count"><span>申请数量</span><small>${frozen?'提交时可申请量':'可申请'} ${e(qty(max))}</small></div>
+   ${editable?step(p,i.qty):`<b>${e(qty(i.qty))}</b>`}
+  </div>
+  ${editable&&i.qty>max?`<div class="note" role="alert">${max>0?`最多可申请 ${max}${p.unit} ${btn('reduce:'+i.pid,'调量','blue')}`:'暂无可申请库存'}</div>`:problem?`<div class="note" role="alert">${e(problem)}</div>`:''}
+  <div class="sku-pricing"><span>配送价 <span class="sku-unit-price">¥${p.price.toFixed(2)}/${e(p.unit)}</span></span>
+   <div class="sku-amount">申请金额 ${money(i.qty*p.price)}</div>
+  </div>
+  ${!editable&&a.status==='已通过'?(shipped?`<div class="sku-result"><span>出单数量</span><b>${e(qty(shipped.qty))}</b></div>`:`<div class="note">${e(a.skipped?.[i.pid]||'未出单')}</div>`):''}
+ </div>`;
+}
+
 function detail(){
  let a=current||draft,editable=!current, frozen=!editable&&!['制单','已作废'].includes(a.status), show=a.items.filter(i=>matches(find(i.pid)));
  if(detailSort==='数量降序')show.sort((a,b)=>b.qty-a.qty);if(detailSort==='数量升序')show.sort((a,b)=>a.qty-b.qty);
@@ -3039,13 +3120,7 @@ function detail(){
  <div class="card"><div class="row"><span>单据备注</span>${editable?`<input class="grow" data-key="remark" value="${e(a.remark)}" placeholder="请输入" aria-label="单据备注">`:`<span style="overflow-wrap:anywhere">${e(a.remark)||'—'}</span>`}</div>
  <div class="row"><span>申请原因 ${editable?'<i class="red">*</i>':''}</span>${editable?btn('reason',e(a.scene)||'请选择','grow '+(!a.scene?'muted':''))+glyph('reason','right','选择申请原因',15,'muted'):e(a.scene)}</div></div>
  <div class="card det"><div class="row"><div class="flex">${btn('chooseSort',detailSort+icon('down',14),'name')}${btn('sortInfo','ⓘ','muted','aria-label="数量说明"')}</div>${editable&&!a.id&&a.source==='独立申请'?btn('addItem',icon('plus',16)+' 添加','blue'):''}</div>
- ${show.map(i=>{let p=snapshotProduct(i,!frozen);return `<div class="item" data-row="${p.id}">${pic(p)}<div class="grow"><div class="h"><b>${p.name}</b>${editable&&!boundItem(p.id)?glyph('remove:'+p.id,'trash','移除'+p.name,17,'muted'):''}</div>
- <div class="meta">商品代码：${p.id}　规格：${p.spec}</div>
- <div class="meta">配送单位：${p.unit}　订购倍数：${p.multiple}</div><div class="meta">上限 ${frozen&&i.limit===undefined?'—':val(p,frozen?i.limit:api.limit(p))}　剩余 ${frozen&&i.left===undefined?'—':val(p,frozen?i.left:api.left(p))}　${frozen?'提交时可申请量':'可申请'} ${!frozen?val(p,maxQty(p)):i.maxQty==null?'—':val(p,i.maxQty)}</div>
- ${a.source==='门店订单'&&linkedLine(i)?`<div class="meta">原需 ${i.latestWant??i.want}　普通单 ${i.normal}　已申请 ${i.occupied||0}<br>预计合计 <i>${Number(i.normal||0)+i.qty+Number(i.occupied||0)}${p.unit}</i></div>`:''}
- <div class="meta">配送价 ¥${p.price.toFixed(2)}　申请金额 ¥${(i.qty*p.price).toFixed(2)}</div><div class="h space"><small>申请数量</small>${editable?step(p,i.qty):`<b>${i.qty}${p.unit}</b>`}</div>
- ${editable&&rowProblem(i)&&i.qty<=maxQty(p)?`<div class="note space">${e(rowProblem(i))}</div>`:''}${editable&&i.qty>maxQty(p)?`<div class="note space">${maxQty(p)>0?`最多可申请 ${maxQty(p)}${p.unit}　${btn('reduce:'+i.pid,'调量','blue')}`:'暂无可申请库存'}</div>`:''}
- ${!editable&&a.status==='已通过'?`<div class="meta">${a.done?.some(d=>d.pid===i.pid)?'出单数量 '+a.done.find(d=>d.pid===i.pid).qty+p.unit:e(a.skipped?.[i.pid]||'未出单')}</div>`:''}</div></div>`}).join('')||empty(search?'暂无匹配的商品':'请添加申请商品')}
+ ${show.map(i=>applicationItem(a,i,editable,frozen)).join('')||empty(search?'暂无匹配的商品':'请添加申请商品')}
  <div class="photos">图片凭证<div class="upload">${editable&&a.photos.length<9?btn('upload',icon('plus',26)+`<small>${a.photos.length}/9</small>`,'photo up')+'<input type="file" hidden multiple accept="image/*" data-file>':''}
  ${a.photos.map((src,k)=>`<div class="photo">${btn('photo:'+k,`<img src="${e(src)}" alt="图片凭证${k+1}">`)}${editable?glyph('deletePhoto:'+k,'x','删除凭证',15,'del'):''}</div>`).join('')||(!editable?'<span class="muted">无</span>':'')}</div></div></div>
  </main>`+footer(a.items,actions);
