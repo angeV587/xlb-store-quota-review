@@ -582,7 +582,8 @@ window.mountNewstore = function(root, scene) {
   function summary(group){
     const current=group.find(x=>x.status!=='已终止')||group.reduce((a,b)=>a.end>b.end?a:b);
     const partial=group.some(x=>x.status==='已终止')&&stoppable(current);
-    return {...current,count:goodsCount(group),effect:partial?'部分终止':effective(current)};
+    const reasons=[...new Set(group.filter(x=>x.status==='已终止'&&x.stopReason).map(x=>x.stopReason))];
+    return {...current,stopSummary:reasons.join('、'),count:goodsCount(group),effect:partial?'部分终止':effective(current)};
   }
   const status=a=>a.effect||api.whiteStatus(a);
   const chip=a=>'<span class="ns-status '+(status(a)==='生效中'?'ns-green':status(a)==='已驳回'?'ns-red':status(a)==='审批中'?'ns-blue':'')+'">'+status(a)+'</span>';
@@ -979,6 +980,18 @@ window.mountNewstore = function(root, scene) {
   .ns-scope .ns-rows th:last-child{background:#fafafa;z-index:3}
   .ns-scope .ns-rows tr:hover td:last-child{background:#f3f8ff}
   .ns-scope .ns-rows .ns-link{padding-inline:3px}
+  .ns-scope .ns-stop-reason{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;width:116px}
+  .ns-scope .ns-reason-detail{white-space:pre-wrap;overflow-wrap:anywhere}
+  @container store (max-width:1110px){
+    .ns-scope .ns-rows tr>:is(th,td):nth-child(15){width:173px}
+    .ns-scope .ns-rows .ns-stop-reason{width:100%}
+  }
+  @container store (min-width:1111px) and (max-width:1349px){
+    .ns-scope .ns-rows .ns-stop-reason{width:82px}
+  }
+  @container store (min-width:1350px) and (max-width:1500px){
+    .ns-scope .ns-rows :is(th,td){padding-inline:4px}
+  }
   .ns-scope .ns-trace{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 12px;line-height:24px;margin-bottom:10px}
   .ns-scope .ns-trace em{font-style:normal;color:#69768b;margin-right:10px}
   .ns-scope .ns-memo{margin-top:12px}
@@ -1075,7 +1088,7 @@ window.mountNewstore = function(root, scene) {
   let pickerFields={}, timer, page=0, filters={}, reasons='', date1='', date2='';
   const today=s.now, until=new Date(Date.parse(today)+29*86400000).toISOString().slice(0,10);
   const message=t=>{clearTimeout(timer);q('.ns-toast')?.remove();let n=document.createElement('div');n.className='ns-toast';n.setAttribute('role','status');n.textContent=t;el.append(n);timer=setTimeout(()=>n.remove(),3300)};
-  const err=t=>{const n=q('.ns-error');if(n){n.textContent=t;n.scrollIntoView({block:'nearest'})}else message(t)};
+  const err=t=>{const n=q('.ns-dialog .ns-error')||q('.ns-error');if(n){n.textContent=t;n.scrollIntoView({block:'nearest'})}else message(t)};
   const val=name=>q('[name="'+name+'"]')?.value.trim()||'';
   let expanded=false;
   let lastTrigger=null;
@@ -1102,7 +1115,7 @@ window.mountNewstore = function(root, scene) {
   }
   function guide(){
     if(!isList) api.help('门店订购属性 · 新店配额配置',['点击「新店配额配置」维护全局 N 和 Y。开业日和最后一天均计入保护期，N 为 0 时只含开业当天。','开业日期为空视为未开业，有值视为已开业。未开业和开业后保护期内，有效白名单商品免配送日订购上限，非白名单商品按原上限乘以系数。','保护期结束后恢复原上限。每单订购下限、订购倍数和备货订货上限不变。']);
-    else api.help('新店配额白名单',['通过「配送 → 业务操作」进入新店配额白名单。可按二级组织查询。生效时间与查询范围重叠即命中，其他时间按时点匹配，首尾分钟均包含。','需要批量导入时，点「导入」打开弹窗下载模板。制单、审核、处理的人员与时间按单记录。','审核后，由有权限的人员点击「处理」。整单处理通过且在有效期内才生效。列表提前终止整单，详情可按商品终止，失效时间写入实际终止时间。']);
+    else api.help('新店配额白名单',['通过「配送 → 业务操作」进入新店配额白名单。可按二级组织查询。生效时间与查询范围重叠即命中，其他时间按时点匹配，首尾分钟均包含。','需要批量导入时，点「导入」打开弹窗下载模板。点击申请单号查看明细、处理说明和各商品的终止记录。','审核后，由有权限的人员点击「处理」。整单处理通过且在有效期内才生效。列表提前终止整单，详情可按商品终止，失效时间写入实际终止时间。']);
   }
   const finder=(name,title)=>'<div class="ns-find">'+input(name,'','value="'+esc(filters[name])+'"')+btn('find-'+name,'','search','ns-light','aria-label="选择'+title+'"')+'</div>';
   const selField=(name,title,arr)=>label(title,select(name,arr,filters[name],name==='white'?'全部':''));
@@ -1188,7 +1201,7 @@ window.mountNewstore = function(root, scene) {
   const attr=p=>[p.id,p.name,...(wholesale?[]:[p.warehouse]),'普通商品',cat(p),baseUnit(p),p.unit,p.spec.split('×').at(-1),'否',split(p),p.min,p.multiple,p.base??'—',...(wholesale?[]:[api.white(p,p.warehouse)?'是':'否']),'—'];
   function content(){
     const f=filters, match=(v,kw)=>!kw||String(v).includes(String(kw).trim());
-    const cols=isList?['申请单号','单据状态','审批状态','生效状态','配送中心','商品数','开始时间','失效时间','制单人','制单时间','审核人','审核时间','处理人','处理时间','操作']:['商品编码','商品名称',...(wholesale?[]:['配送仓库']),'商品类型','商品类别','基本单位','配送单位','配送转换率','停购','拆零','每单订购下限','订购倍数','配送日订购上限',...(wholesale?[]:[api.whitelistLabel]),'备货订货上限'];
+    const cols=isList?['申请单号','单据状态','审批状态','生效状态','配送中心','商品数','开始时间','失效时间','制单人','制单时间','审核人','审核时间','处理人','处理时间','终止原因','操作']:['商品编码','商品名称',...(wholesale?[]:['配送仓库']),'商品类型','商品类别','基本单位','配送单位','配送转换率','停购','拆零','每单订购下限','订购倍数','配送日订购上限',...(wholesale?[]:[api.whitelistLabel]),'备货订货上限'];
     if(isList){
       const groups=new Map();
       for(const x of s.whites){
@@ -1221,13 +1234,14 @@ window.mountNewstore = function(root, scene) {
     const heads=isList?cols:cols.map((name,i)=>'<button class="ns-sort '+(sort.by===i?(sort.asc?'up':'down'):'')+'" data-ns="sort" data-col="'+i+'">'+caption(name)+'<i></i></button>');
     const body=rows.map((a,i)=>{
       if(!isList)return '<tr>'+attr(a).map(cell).join('')+'</tr>';
-      let acts=btn('detail','查看','','ns-link');
+      let acts='';
       if(a.status==='审批中')acts+=btn('oa','查看审批','','ns-link')+btn('withdraw','撤回','','ns-link');
       if(a.status==='待处理')acts+=btn('process','处理','','ns-link');
       if(['制单','已驳回'].includes(a.status))acts+=btn('edit',a.status==='制单'?'编辑':'重新申请','','ns-link');
       if(stoppable(a))acts+=btn('stop','提前终止','','ns-link ns-stop');
       const trail=[a.owner,a.time,a.auditBy,a.auditAt,a.processBy,a.processAt];
-      return '<tr class="'+(a.id===focusedId?'ns-current':'')+'" data-row="'+i+'"><td>'+btn('detail',a.id,'','ns-link')+'</td>'+cell(docState(a))+cell(approval(a))+'<td>'+chip(a)+'</td>'+[a.warehouse,a.count,a.start,api.whiteEnd(a),...trail].map(v=>cell(v||'—')).join('')+'<td>'+acts+'</td></tr>'
+      const reasons=a.stopSummary?'<span class="ns-stop-reason" title="'+esc(a.stopSummary)+'">'+esc(a.stopSummary)+'</span>':'—';
+      return '<tr class="'+(a.id===focusedId?'ns-current':'')+'" data-row="'+i+'"><td>'+btn('detail',a.id,'','ns-link')+'</td>'+cell(docState(a))+cell(approval(a))+'<td>'+chip(a)+'</td>'+[a.warehouse,a.count,a.start,api.whiteEnd(a),...trail].map(v=>cell(v||'—')).join('')+'<td>'+reasons+'</td><td>'+acts+'</td></tr>'
     });
     q('.ns-content').innerHTML=listTable(heads,body,isList?'ns-rows':wholesale?'ns-attr':'ns-attr ns-store-items')+'<div class="ns-foot">共 '+filtered.length+' 条　'+(count>1?btn('prev','上一页','','ns-link',page===0?'disabled':'')+(page+1)+' / '+count+btn('next','下一页','','ns-link',page+1>=count?'disabled':''):'')+'</div>';
     if(isList){
@@ -1303,8 +1317,8 @@ window.mountNewstore = function(root, scene) {
     const timeline=history.length?'<b>审批记录</b>'+listTable(['提交时间','状态','审批意见','申请原因'],history.map(h=>'<tr>'+[h.at,h.status,h.note||'—',h.items?.[0]?.reason||'—'].map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>')):'';
     const tools='<div class="ns-review-tools">'+(a.status==='待处理'?btn('process','处理'):a.status==='审批中'?btn('oa','查看审批'):['已驳回','制单'].includes(a.status)?btn('edit',a.status==='已驳回'?'重新申请':'编辑'):'')+'<strong>'+docState(a)+'</strong></div>';
     const rows=group.map(x=>'<tr><td>'+esc(x.pid)+'</td><td>'+esc(lookup(x.pid)?.name)+'</td><td>'+esc(x.start)+'</td><td>'+esc(api.whiteEnd(x))+'</td><td>'+chip({...x,effect:effective(x)})+'</td><td>'+(stoppable(x)?btn('stop','提前终止','','ns-link ns-stop','data-pid="'+esc(x.pid)+'"'):'—')+'</td></tr>');
-    const log=group.filter(x=>x.stopReason).map(x=>'<div class="ns-meta">终止记录　'+esc(x.pid+'　原失效时间 '+(x.plannedEnd||'长期')+'　终止人 '+(x.stopBy||'—')+'　'+x.stopTime+'　'+x.stopReason)+'</div>').join('');
-    modal('白名单申请详情',tools+metadata(a,group)+listTable(['商品编码','商品名称','开始时间','失效时间','生效状态','操作'],rows)+(a.processNote?'<div class="ns-meta">处理说明　'+esc(a.processNote)+'</div>':'')+log+timeline,btn('close','关闭','','ns-light'),850)
+    const log=group.filter(x=>x.stopReason).map(x=>'<div class="ns-meta ns-reason-detail">终止记录　'+esc(x.pid+'　原失效时间 '+(x.plannedEnd||'长期')+'　终止人 '+(x.stopBy||'—')+'　'+x.stopTime+'　终止原因　'+x.stopReason)+'</div>').join('');
+    modal('白名单申请详情',tools+metadata(a,group)+listTable(['商品编码','商品名称','开始时间','失效时间','生效状态','操作'],rows)+(['处理通过','处理拒绝'].includes(docState(a))?'<div class="ns-meta ns-reason-detail">处理说明　'+esc(a.processNote||'—')+'</div>':'')+log+timeline,btn('close','关闭','','ns-light'),850)
   }
   function processDialog(){
     const group=lines(active.id);
@@ -1313,7 +1327,7 @@ window.mountNewstore = function(root, scene) {
     modal('处理新店配额白名单',metadata(group[0],group)+listTable(['商品编码','商品名称','规格','配送单位'],rows)+'<div class="ns-memo">'+label('处理说明','<textarea name="reason" placeholder="处理拒绝时必填" maxlength="200"></textarea>')+'</div>',cancel()+btn('deny','处理拒绝','','ns-light')+btn('pass','处理通过','','ns-primary'),790)
   }
   function processDecision(pass){
-    const group=lines(active.id),note=val('reason').trim();
+    const group=lines(active.id),note=q('.ns-dialog .ns-memo textarea[name=reason]').value.trim();
     if(!group.length||group.some(x=>x.status!=='待处理'))return err('单据状态已更新，无法重复处理');
     if(!pass&&!note)return err('请填写处理拒绝的原因');
     if(pass){
@@ -1559,7 +1573,7 @@ window.mountNewstore = function(root, scene) {
     modal('提前终止','<div class="ns-meta">'+esc(active.warehouse+' · '+what)+'<br>确认后立即失效，失效时间更新为本次终止时间。</div>'+label('终止原因','<textarea name="reason" maxlength="200" placeholder="请输入终止原因"></textarea>'),cancel()+btn('end','确定终止','','ns-primary'))
   }
   function stop(){
-    const reason=val('reason').trim();
+    const reason=q('.ns-dialog textarea[name=reason]').value.trim();
     if(!reason)return err('请填写终止原因');
     if(!stopping.length||!stopping.every(stoppable))return err('当前记录不可终止');
     const at=api.time();
@@ -1637,7 +1651,7 @@ window.mountNewstore = function(root, scene) {
     }
     if(!t.closest('.ns-dialog'))return;
     if(t.name==='sheet'&&q('.ns-file-name'))q('.ns-file-name').textContent=t.files[0]?.name||'未选择文件';
-    q('.ns-error').textContent='';
+    q('.ns-dialog .ns-error').textContent='';
     if(q('.ns-attribute-preview'))q('.ns-attribute-preview').replaceChildren();
     if(['n','y'].includes(t.name)){edited=val('n')!==String(s.n)||val('y')!==String(s.y);calc();return}
     if(mode==='提前终止')edited=true;
