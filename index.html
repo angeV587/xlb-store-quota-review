@@ -2811,7 +2811,7 @@ const s=window.S,api=window.Q,products=s.products;
 const find=id=>products.find(p=>p.id===id), q=sel=>root.querySelector(sel), copy=o=>JSON.parse(JSON.stringify(o));
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let page=({apporder:'cart',applist:'list',appapply:'pick'})[scene]||'list';
-let ordinary=page==='cart',draft=api.blank(), current=null,search='',cat='全部',tab='全部',status='',range='全部',sorted='',modal=null,toastTimer,cartSearch=false;
+let ordinary=page==='cart',draft=api.blank(), current=null,search='',cat='全部',tab='全部',status='',range='全部',sorted='',modal=null,quick=null,toastTimer,cartSearch=false;
 
 s.ui ||= {};
 const firstLoad=!s.ui.mobile;
@@ -2870,7 +2870,7 @@ function goPage(dest,patch={},rememberPrevious=true){
  restore({...state(),id:'',search:'',cartSearch:false,scroll:0,page:dest,...patch});draw();
 }
 function goBack(){
- if(q('[data-modal]')){close();return true}
+ if(q('[data-modal]')){dismissSheet();return true}
  if(isEditing&&!extra&&page==='detail'){
    if(flow==='edit'&&altered()){ask('退出编辑','未保存的修改将被放弃。','discard','放弃修改');return true}
    cacheEditor();
@@ -3018,6 +3018,60 @@ header,footer,.tabs,.status,.nav,.head,.top,.search,.h,.rail,.cats,.row,.kv,.num
   .det .sku-request .step input{width:50.91px}
  }
 
+ .quick-list .quota-info{color:#434955;line-height:20px}
+ .mob .sheet:has(.quick-list) [hidden]{display:none!important}
+ .mob .quick-list{padding:12px 16px 0}
+ .mob .quick-product{display:block;padding:12px 0}
+ .quick-check{width:100%;display:flex;text-align:left;align-items:flex-start;gap:10px;font-weight:400}
+ .quick-product .tick{margin-top:1px}
+ .quick-check b,.quick-saved b{overflow-wrap:anywhere;max-width:100%}
+ .quick-product .meta,.quick-saved .meta{margin-top:4px;line-height:16px}
+ .quick-check .money,.quick-saved .money{font-size:16px}
+ .quick-product .quick-body{margin:8px 0 0 30px}
+ .quick-values,.quick-quantity{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px 8px}
+ .quick-values{padding:6px 8px;background:#f8f9fa;border-radius:4px;font-size:12px;line-height:16px;color:#434955;overflow-wrap:anywhere}
+ .quick-values .blue{font-weight:500}
+ .quick-quantity{margin-top:8px}
+ .quick-quantity .step button:disabled{color:#bcc0c7;border:var(--stroke);background:#f8f9fa}
+ .quick-quantity .step input:disabled{background:#f8f9fa;color:#6e7b8c;opacity:1}
+ .quick-list .quick-issue{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+ .quick-list .quick-issue button{font-size:14px;flex:none}
+ .quick-form{border-top:var(--stroke)}
+ .quick-form .row{margin:0;width:100%;font-weight:400;text-align:left}
+ .quick-form .grow{overflow-wrap:anywhere}
+ .quick-form .row svg{flex:none;color:var(--fade)}
+ .quick-upload{margin-left:auto;min-height:40px}
+ .quick-form .upload{margin:0 0 12px}
+ .mob .quick-title button[data-act=quotaSave]{left:16px;right:auto;width:auto;font-size:14px;text-align:left;font-weight:400}
+ .mob .quick-title button[data-act=quotaSave]:disabled{color:var(--text-weak,#bcc0c7)}
+ .mob .quick-actions{gap:8px;justify-content:flex-end;flex:none}
+ .quick-actions .blue{margin-right:auto;padding:0;white-space:nowrap}
+ .mob .quick-actions .btn{width:auto;min-width:0;margin:0;padding:0 12px;white-space:nowrap}
+ .mob .quick-actions .btn.main{min-width:112px}
+ .quick-actions .btn:not(.main){border-color:var(--line)}
+ .quick-list .quick-saved{padding-block:12px}
+ @container(max-width:360px){
+   .mob .quick-list,.mob .quick-actions{padding-inline:12px}
+   .mob .quick-actions .btn{font-size:14px;padding-inline:8px}
+   .mob .quick-actions .blue{font-size:14px}
+   .mob .quick-actions .btn.main{min-width:100px}
+   .quick-list .quick-body{margin-left:0}
+ }
+ .mob .quick-title h3{width:fit-content;margin-inline:auto}
+ .mob .quick-actions{display:grid;grid-template-columns:minmax(0,1fr) 104px 154px;align-items:center}
+ .mob .quick-actions [data-act=quotaAdjust]{grid-column:2}
+ .mob .quick-actions [data-act=quotaConfirm]{grid-column:3}
+ .mob .quick-actions .btn{padding-inline:2px;width:100%;min-width:0}
+ .mob .quick-actions .blue{justify-self:start}
+ .mob .quick-actions .quota-fraction{font-size:14px}
+ .quick-quantity small{margin-left:6px;color:var(--fade)}
+ @container(max-width:374px){
+   .mob .quick-actions{grid-template-columns:minmax(0,1fr) 88px 130px;padding-inline:12px}
+   .mob .quick-actions .btn,.mob .quick-actions .blue{font-size:14px}
+ }
+ @container(max-width:344px){
+   .mob .quick-actions .quota-fraction{font-size:12px}
+ }
  </style>
 `;
 
@@ -3180,7 +3234,7 @@ function orderView(){
 }
 function toast(t){if(!t)return;q('.toast')?.remove();clearTimeout(toastTimer);q('.mob').insertAdjacentHTML('beforeend',`<div class="toast" role="status">${e(t)}</div>`);toastTimer=setTimeout(()=>q('.toast')?.remove(),2400)}
 function overlay(content,sheet=false){
- focusReturn=root.getRootNode().activeElement;close(false);root.dataset.modal='1';q('.mob').inert=true;root.insertAdjacentHTML('beforeend',`<div class="mob" data-modal style="background:transparent;z-index:3"><div class="mask"><div class="${sheet?'sheet':'dialog'}" role="dialog" aria-modal="true" tabindex="-1">${content}</div></div></div>`);(q('[role=dialog] input')||q('[role=dialog] button')||q('[role=dialog]')).focus({preventScroll:true});
+ focusReturn=root.getRootNode().activeElement;close(false);root.dataset.modal='1';q('.mob').inert=true;root.insertAdjacentHTML('beforeend',`<div class="mob" data-modal style="background:transparent;z-index:3"><div class="mask"><div class="${sheet?'sheet':'dialog'}" role="dialog" aria-modal="true" tabindex="-1">${content}</div></div></div>`);((quick&&q('[role=dialog] button:not(:disabled)'))||q('[role=dialog] input')||q('[role=dialog] button')||q('[role=dialog]')).focus({preventScroll:true});
 }
 function close(restoreFocus=true){const modalLayer=q('[data-modal]');if(!modalLayer)return;modalLayer.remove();delete root.dataset.modal;if(q('.mob'))q('.mob').inert=false;if(restoreFocus&&focusReturn?.isConnected)focusReturn.focus({preventScroll:true});}
 function ask(title,body,action,label='确定'){overlay(`<h3>${title}</h3><div style="color:#434955">${body}</div><div class="actions">${btn('close','取消','btn')}${btn(action,label,'btn main')}</div>`)}
@@ -3206,7 +3260,7 @@ function draw(keep=false){
  product:['商品详情',['核对当前配送规则，调整商品数量。','可返回来源页，或直接查看已选择的商品。']],
  normalOrders:['门店订单',['可查看普通仓配和超配额订单，支持按来源单号查询。','点击订单详情中的申请单号反查原申请。']],
  normalOrder:['普通仓配订单',['普通商品独立结算，可返回订单列表查看记录。']],
- fillOrder:['填写订单',['保存保留要货数量。点击审核才核对配送日剩余可订量。','实际配送中心与商品命中有效白名单且超限时，勾选需申请的商品。免上限的商品不进入列表。','全选或逐行勾选后点「申请超配额」。不勾选时可仅调整普通量，关闭则返回原单。']],
+ fillOrder:['填写订单',['保存保留要货数量。点击审核才核对配送日剩余可订量。','实际配送中心与商品命中有效白名单且超限时，勾选需申请的商品。免上限的商品不进入列表。','勾选后直接改量、选一次申请原因，点击「申请超配额」确认。可先保存为制单，未选商品时可仅调整普通量。']],
  pick:[ordinary?'门店选品':'独立发起超配额申请',[ordinary?'按需填写要货数量，在填写订单页点审核时校验配额。':'从独立入口选品，按本次特殊需求全量申请。','点击商品右侧加号或输入数量，再进入'+(ordinary?'采购车。':'申请车。'),'可同时选择多种商品，逐项调量后按商品分别生成申请单。']],
  cart:[ordinary?'采购车':'申请车',[ordinary?'勾选订货商品，结算后进入填写订单页。只有点击审核才校验配额。':'勾选同仓商品，确认申请数量后填写申请。',ordinary?'示例中青柠气泡水命中白名单。要货 30 箱、普通单可留 10 箱，勾选后带入差额 20 箱。':'申请数量与普通订单分开计算，不占用正常配额。','商品勾选、全选、删除及数量调整实时联动。']],
  detail:current?['申请单详情',['审批中可作废申请并撤回 OA，作废成功后不能重提。','审批结果、关联订单及失败原因分别记录。','驳回后回到制单，修改重提沿用原申请单号。']]:['填写超配额申请',['请选择申请原因，可补充备注和图片凭证。图片仅在当前页面会话内使用。','按商品分别核对库存和数量。未通过的商品可在制单中修改，其他单独立提审。','每种商品生成一张申请单。保存为制单，审核后分别发起 OA 审批。']],
@@ -3291,31 +3345,235 @@ function reviewNormal(){
    }).join('')}</div><div class="actions">${btn('close','取消','btn')}${btn('adjustOnly','调整数量','btn main')}</div>`,true);
    return
  }
- const others=changed.filter(i=>!i.eligible);
- const hasNew=options.some(i=>!findDraft(find(i.pid),i.orderRef));
- const lines=options.map(i=>{
-   const p=find(i.pid),existing=findDraft(p,i.orderRef);
-   const text=`<div class="grow"><div class="h"><b>${p.name}</b>${money(p.price*i.qty)}</div><div class="meta space">条码：${barcode(p)}</div><div class="meta">${i.current!==i.want?'原需 '+i.want+' '+p.unit+'　':''}要货 ${i.current} ${p.unit}　普通单保留 ${i.normal} ${p.unit}${i.occupied?'　已申请 '+i.occupied+' '+p.unit:''}</div><div class="meta">本次可申请：<strong class="red">${i.qty}</strong> ${p.unit}</div></div>`;
-   if(existing)return `<div class="quota-item">${text}${btn('resumeQuota:'+existing.id,'继续申请','blue')}</div>`;
-   return btn('quotaPick:'+p.id,`<span class="tick"></span>${text}`,'quota-item','aria-pressed="false"')
- }).join('');
- overlay(heading('超配额申请','取消本次审核')+`<div class="quota-scroll"><div class="quota-info">${hasNew?'以下商品超过配送日订购上限，是否继续申请超配额？':'以下商品已有申请，请在原申请单继续编辑。'}</div>
- <div class="orange quota-note">${hasNew?'勾选商品带入申请，普通单按可订量调整。':'仅调整普通量会保留原申请单。'}${others.length?'另有 '+others.length+' 种商品仅调整普通量。':''}</div>${lines}</div>
- <div class="quota-actions">${btn('quotaAll','全选','blue','aria-pressed="false"')}${btn('quotaConfirm','仅调整数量','btn main')}</div>`,true);
- refreshPicks()
+ const available=options.filter(i=>!findDraft(find(i.pid),i.orderRef));
+ quick={
+   rows:changed,available,selected:new Set(),amounts:new Map(available.map(i=>[i.pid,String(i.qty)])),
+   form:api.blank('门店订单'),scroll:0,sub:'',owner:root.getRootNode().activeElement,
+   uploading:false
+ };
+ renderQuick()
+}
+
+// Changes are kept in this sheet until save or submission succeeds.
+function quickItem(i){
+ const p=find(i.pid),saved=findDraft(p,i.orderRef),pid=i.pid;
+ const ordinary=`<div class="meta">${i.current!==i.want?'原需 '+i.want+' '+p.unit+'　':''}要货 ${i.current} ${p.unit}　普通单保留 ${i.normal} ${p.unit}${i.occupied?'　已申请 '+i.occupied+' '+p.unit:''}</div>`;
+ const summary=`<div class="grow"><div class="h"><b>${e(p.name)}</b><span data-line-money>${money(p.price*(saved?saved.items[0].qty:i.qty))}</span></div>
+  <div class="meta">条码：${e(barcode(p))}</div>${ordinary}</div>`;
+ if(saved)return `<div class="quota-item quick-saved">${summary}${btn('resumeQuota:'+saved.id,'继续申请','blue')}</div>`;
+ return `<div class="quota-item quick-product" data-line="${pid}">
+   ${btn('quotaPick:'+pid,'<span class="tick"></span>'+summary,'quick-check','aria-pressed="false"')}
+   <div class="quick-body">
+    <div class="quick-values"><span>差额 ${i.qty} ${p.unit}</span><span class="blue" data-estimate></span></div>
+    <div class="quick-quantity"><span>申请数量<small>可申请 ${maxQty(p)} ${e(p.unit)}</small></span>${step(p,i.qty)}</div>
+    <div class="note quick-issue" role="alert" hidden></div>
+   </div>
+ </div>`
+}
+function renderQuick(focus=''){
+ const {form,rows,available}=quick;
+ const other=rows.filter(i=>!i.eligible).length;
+ const lines=rows.filter(i=>i.eligible).map(quickItem).join('');
+ const text=available.length?'勾选后可改申请量，普通单按可订量调整。':'已有申请的商品可继续编辑，普通单按可订量调整。';
+ quick.sub='';
+ const title=`<div class="sheet-title quick-title"><h3>超配额申请</h3>${available.length?btn('quotaSave','保存草稿','blue','disabled'):''}${glyph('close','x','取消本次审核',18,'muted')}</div>`;
+ overlay(title+`<div class="quota-scroll quick-list">
+  <div class="quota-info">${text}${other?'另有 '+other+' 种商品仅调整普通量。':''}</div>
+  ${lines}
+  ${available.length?`<div class="quick-form">
+    <button type="button" class="row" data-act="reason"><span>申请原因 <i class="red" data-required>*</i></span><span class="grow ${form.scene?'':'muted'}">${e(form.scene)||'请选择'}</span>${icon('right',16)}</button>
+    <div class="row"><span>单据备注</span><input class="grow" data-key="quickRemark" aria-label="单据备注" value="${e(form.remark)}" placeholder="选填"></div>
+    <div class="row"><span>图片凭证</span><div class="grow">${form.photos.length<9?btn('upload',icon('plus',16)+' 添加','flex blue quick-upload'):''}</div>
+      <input type="file" data-quick-file accept="image/png,image/jpeg,image/webp,image/gif" hidden multiple></div>
+    <div data-quick-images></div>
+   </div>`:''}
+ </div>
+ <div class="quota-actions quick-actions">
+   ${btn('quotaAll','全选','blue','aria-pressed="false"')}
+   ${btn('quotaAdjust','仅调整数量','btn')}
+   ${btn('quotaConfirm','申请超配额','btn main','disabled')}
+ </div>`,true);
+ focusReturn=quick.owner;
+ const scroll=q('.quick-list');
+ scroll.scrollTop=quick.scroll;
+ refreshPicks();
+ if(focus){
+   const el=q('.quick-list [data-act="'+focus+'"]');
+   if(el){el.focus({preventScroll:true});el.scrollIntoView({block:'nearest'})}
+ }
+}
+function quickToast(message){
+ const layer=q('.mob[data-modal]');
+ if(!layer)return;
+ layer.querySelector('.toast')?.remove();clearTimeout(toastTimer);
+ layer.insertAdjacentHTML('beforeend',`<div class="toast" role="status">${e(message)}</div>`);
+ const node=layer.querySelector('.toast');
+ toastTimer=setTimeout(()=>node?.remove(),2400)
+}
+function quickQty(pid){
+ const str=quick.amounts.get(pid)?.trim()||'';
+ return /^\d+$/.test(str)&&Number.isSafeInteger(Number(str))&&Number(str)>0?Number(str):0
+}
+function refreshQuickLine(i){
+ const pid=i.pid,p=find(pid),line=q('.quick-product[data-line="'+pid+'"]');
+ if(!line)return;
+ const picked=quick.selected.has(pid),n=quickQty(pid),input=line.querySelector('[data-qty]'),check=line.querySelector('.quick-check');
+ check.setAttribute('aria-pressed',String(picked));
+ const mark=check.querySelector('.tick');
+ mark.classList.toggle('yes',picked);
+ mark.innerHTML=picked?icon('check',16):'';
+ if(input.value!==quick.amounts.get(pid))input.value=quick.amounts.get(pid);
+ input.classList.toggle('long',input.value.length>4);
+ input.setAttribute('aria-label',p.name+'申请数量');
+ line.querySelectorAll('.step button,.step input').forEach(el=>el.disabled=!picked);
+ line.querySelector('.step button').disabled=!picked||n<=p.multiple;
+ line.querySelector('[data-line-money]').innerHTML=n?money(p.price*n):'—';
+ line.querySelector('[data-estimate]').textContent=picked&&n?'预计合计 '+(Number(i.normal)+Number(i.occupied)+n)+' '+p.unit:'';
+ const error=quickIssue(i);
+ input.setAttribute('aria-invalid',String(picked&&!!error));
+ const note=line.querySelector('.quick-issue');
+ note.hidden=!picked||!error;
+ const reduce=n>maxQty(p)&&maxQty(p)>0&&!api.quotaChange(i);
+ note.innerHTML=note.hidden?'':e(error)+(reduce?btn('reduce:'+pid,'调量','blue'):'')
+}
+function quickIssue(i){
+ const n=quickQty(i.pid),p=find(i.pid);
+ if(!n)return '申请数量须为正整数';
+ const reason=api.quotaChange(i);
+ if(reason)return reason;
+ if(n>maxQty(p))return maxQty(p)?'最多可申请 '+maxQty(p)+' '+p.unit:'暂无可申请库存';
+ if(n<p.min||n%p.multiple)return '按 '+p.multiple+' '+p.unit+'的倍数申请，至少 '+p.min+' '+p.unit;
+ return api.submissionIssue({...i,qty:n},true)
 }
 function refreshPicks(){
- const rows=[...root.querySelectorAll('.quota-item[data-act]')],all=q('[data-act=quotaAll]'),confirm=q('[data-act=quotaConfirm]');
- for(const row of rows){
-   const checked=modal.selected.has(row.dataset.act.split(':')[1]),circle=row.querySelector('.tick');
-   row.setAttribute('aria-pressed',String(checked));circle.classList.toggle('yes',checked);circle.innerHTML=checked?icon('check',16):''
- }
- all.hidden=!rows.length;
- const every=modal.selected.size===rows.length;
- all.innerText=every?'取消全选':'全选';all.setAttribute('aria-pressed',String(every));
- for(const resume of root.querySelectorAll('[data-act^="resumeQuota:"]'))resume.disabled=!!modal.selected.size;
- confirm.innerText=modal.selected.size?'申请超配额':'仅调整数量'
+ const {available,selected,form}=quick;
+ for(const i of available)refreshQuickLine(i);
+ const all=q('[data-act=quotaAll]'),every=selected.size===available.length;
+ all.hidden=!available.length;
+ all.textContent=every?'取消全选':'全选';all.setAttribute('aria-pressed',String(every));
+ for(const resume of root.querySelectorAll('[data-act^="resumeQuota:"]'))resume.disabled=!!selected.size;
+ const apply=q('[data-act=quotaConfirm]');
+ apply.disabled=!selected.size;
+ apply.innerHTML='申请超配额'+(selected.size&&!every?'<span class="quota-fraction">（'+selected.size+'/'+available.length+'）</span>':'');
+ if(!available.length)return;
+ q('[data-act=quotaSave]').disabled=!selected.size;
+ q('.quick-form [data-required]').hidden=!selected.size;
+ const photos=q('[data-quick-images]');
+ photos.innerHTML=form.photos.length?`<div class="upload">${form.photos.map((src,k)=>`<div class="photo">${btn('photo:'+k,`<img src="${src}" alt="图片凭证${k+1}">`)}${glyph('deletePhoto:'+k,'x','删除凭证',15,'del')}</div>`).join('')}</div>`:'';
+ const upload=q('.quick-upload');
+ if(upload){upload.disabled=quick.uploading;upload.textContent=quick.uploading?'正在添加…':form.photos.length?'＋ 添加（'+form.photos.length+'/9）':'＋ 添加'}
 }
+function dismissSheet(){
+ if(quick?.sub){const action=quick.sub;renderQuick(action==='reason'?'reason':'');return}
+ quick=null;
+ close()
+}
+function openQuickSub(kind,open){
+ if(!quick.sub)quick.scroll=q('.quick-list').scrollTop;
+ quick.sub=kind;
+ open();
+ focusReturn=quick.owner
+}
+function quickError(text,pid){
+ if(quick.sub)renderQuick();
+ if(pid)q('.quick-product[data-line="'+pid+'"]')?.scrollIntoView({block:'nearest'});
+ if(!pid&&text.includes('原因'))q('.quick-form [data-act=reason]')?.scrollIntoView({block:'nearest'});
+ quickToast(text)
+}
+function onlyAdjust(){
+ const {rows}=quick;
+ quick=null;close();
+ applyReview(rows);
+ if(!localOrder.items.length&&!localOrder.order)goBack();else draw();
+ toast(localOrder?.items?.length?'已调整普通单数量，请核对后审核':'调整后无可订商品')
+}
+function submitQuick(submit,confirmed=false){
+ const {selected,form,available}=quick;
+ if(quick.uploading)return quickError('图片正在添加，请稍后操作');
+ if(!selected.size)return;
+ const items=available.filter(i=>selected.has(i.pid)).map(i=>({...i,qty:quickQty(i.pid)}));
+ const invalid=items.find(i=>!i.qty);
+ if(invalid)return quickError('请填写有效的申请数量',invalid.pid);
+ if(submit&&!api.reasonNames().includes(form.scene))return quickError(form.scene?'申请原因已停用或变更，请重新选择':'请选择申请原因');
+ const changes=items.filter(i=>!api.quotaChange(i)&&api.left(find(i.pid))!==i.cap);
+ if(changes.length){
+   const revisions=changes.map(i=>api.quotaReview(i));
+   quick.revisions=revisions;
+   openQuickSub('limits',()=>ask('核对最新配额',changes.map((i,k)=>{
+     const r=revisions[k];return e(find(i.pid).name)+'<br>普通单保留 '+r.normal+' 箱，差额 '+r.qty+' 箱，本次申请 '+i.qty+' 箱，预计合计 '+(r.normal+r.occupied+i.qty)+' 箱'
+   }).join('<br>'),'confirmQuota','确认数量'));return
+ }
+ const problems=submit?items.map(quickIssue):items.map(i=>api.quotaChange(i));
+ const blocked=items.filter((_,k)=>problems[k]);
+ if(blocked.length&&(!submit||items.length===1))return quickError(problems.find(Boolean),blocked[0].pid);
+ const signature=JSON.stringify([submit,items.map(i=>[i.pid,i.qty,i.cap]),form.scene,problems]);
+ if((submit||items.length>1)&&(!confirmed||quick.signature!==signature)){
+   quick.signature=signature;
+   const remaining=items.length-blocked.length;
+   const msg=submit?(blocked.length?blocked.map(i=>e(find(i.pid).name)).join('、')+' 将保留制单，调整后可单独审核。'+(remaining?'其余 '+remaining+' 张送审。':'本次仅保存。'):
+      `申请原因：${e(form.scene)}<br>共 ${total(items)} 箱，${items.length>1?'按商品分别提交 '+items.length+' 张申请单。':'确认提交 OA 审批？'}`):
+      '将按商品保存 '+items.length+' 张制单申请。';
+   openQuickSub('confirm',()=>ask(submit?'提交 OA 审批':'保存超配额申请单',msg,submit?'send':'saveSplit',submit?(remaining?'确认提交':'保留制单'):'确认保存'));
+   return
+ }
+ form.items=items;
+ form.reviewedPids=items.map(i=>i.pid);
+ const err=api.save(form,submit);
+ if(err)return quickError(err);
+ quick=null;close();
+ stack.push(state());draft=form;flow='original';ordinaryEntry=true;
+ finishApplication(submit)
+}
+function quickClick(act,k){
+ const {selected,available,form}=quick;
+ const item=available.find(i=>i.pid===k);
+ switch(act){
+ case 'close':dismissSheet();break;
+ case 'quotaPick':
+   if(!item)return;
+   if(selected.has(k))selected.delete(k);else selected.add(k);
+   refreshPicks();break;
+ case 'quotaAll':
+   if(selected.size===available.length)selected.clear();else available.forEach(i=>selected.add(i.pid));
+   refreshPicks();break;
+ case 'plus':case 'minus':case 'reduce':{
+   if(!item||!selected.has(k))return;
+   const n=quickQty(k),p=find(k);
+   const next=act==='reduce'?maxQty(p):n+(act==='minus'?-1:1)*p.multiple;
+   if(next>0&&Number.isSafeInteger(next))quick.amounts.set(k,String(next));
+   refreshQuickLine(item);break
+ }
+ case 'reason':
+   if(!api.reasonNames().length)return quickToast('暂无启用的申请原因，请联系管理员');
+   openQuickSub('reason',()=>options('申请原因','choose',api.reasonNames(),form.scene));break;
+ case 'choose':form.scene=k;renderQuick('reason');break;
+ case 'quotaAdjust':
+   if(selected.size||form.scene||form.remark.trim()||form.photos.length||quick.uploading){
+     openQuickSub('only',()=>ask('仅调整数量','普通订单将按可订量调整，本次不发起超配额申请。已填写的申请内容不会保存。','onlyConfirm','确认调整'));
+   }else onlyAdjust();
+   break;
+ case 'onlyConfirm':onlyAdjust();break;
+ case 'quotaConfirm':submitQuick(true);break;
+ case 'quotaSave':submitQuick(false);break;
+ case 'saveSplit':submitQuick(false,true);break;
+ case 'send':submitQuick(true,true);break;
+ case 'confirmQuota':
+   for(const r of quick.revisions){
+     const i=available.find(v=>v.pid===r.pid);
+     Object.assign(i,{cap:r.cap,normal:r.normal,occupied:r.occupied,sourceOccupied:r.occupied,qty:r.qty})
+   }
+   renderQuick();break;
+ case 'resumeQuota':{
+   const d=appById(k),rows=quick.rows;
+   quick=null;close();if(d)beginExisting(d,rows);break
+ }
+ case 'upload':q('[data-quick-file]')?.click();break;
+ case 'deletePhoto':form.photos.splice(Number(k),1);renderQuick();break;
+ case 'photo':openQuickSub('photo',()=>overlay(`<img style="width:100%;max-height:450px;object-fit:contain" alt="图片凭证" src="${form.photos[k]}"><div class="actions">${btn('close','关闭','btn')}</div>`));break
+ }
+}
+
+
 function applyReview(rows,selected=[]){
  const a=localOrder;
  if(!a||!rows?.length)return;
@@ -3333,22 +3591,10 @@ function applyReview(rows,selected=[]){
  }
  remember();api.commit()
 }
-function confirmReview(){
- const {rows,selected}=modal;
- const items=rows.filter(i=>selected.has(i.pid)&&i.eligible);
- if(!items.length){
-   applyReview(rows);
-   if(!localOrder.items.length&&!localOrder.order)goBack();else draw();
-   toast(localOrder?.items?.length?'已调整普通单数量，请核对后审核':'调整后无可订商品');return
- }
- // A cancelled edit is reusable only when the exact reviewed selection and quantities still match.
- const saved=mem.excessDraft;
- const same=saved&&!staleNew(saved)&&saved.items.length===items.length&&items.every(x=>
-   saved.items.some(y=>linkedLine(y)&&x.sourceKey===y.sourceKey&&x.pid===y.pid&&x.want===y.want&&x.normal===y.normal&&x.occupied===y.occupied));
- const d=same?copy(saved):api.blank('门店订单');
- if(!same)d.items=copy(items);
- d.reviewedPids=items.map(i=>i.pid);
- begin(d,'original')
+function adjustNormalRows(){
+ applyReview(modal.rows);
+ if(!localOrder.items.length&&!localOrder.order)goBack();else draw();
+ toast(localOrder?.items?.length?'已调整普通单数量，请核对后审核':'调整后无可订商品')
 }
 
 function refreshDraft(data,rows=[]){
@@ -3472,6 +3718,9 @@ function storeApp(submit){
    if(duplicate){modal=duplicate.id;ask('已有申请草稿','该商品已在 '+duplicate.id+' 中，请在原单继续编辑。','openExisting','查看原单');return}
  }
  const err=api.save(draft,submit);if(err){toast(err);return}
+ finishApplication(submit)
+}
+function finishApplication(submit){
  if(draft.source==='门店订单'){
    const lines=draft.items.filter(i=>linkedLine(i)&&!obsolete(i)).map(i=>({...i,want:i.latestWant??i.want}));
    const source=stack.at(-1);
@@ -3504,7 +3753,14 @@ function edit(again=false){
  const d=copy(current);if(again)d.status='制单';const note=refreshDraft(d);begin(d,'edit',note)
 }
 root.oninput=ev=>{
- let t=ev.target;if(t.dataset.key==='orderRemark')localOrder.remark=t.value;if(t.dataset.key==='remark')draft.remark=t.value;
+ let t=ev.target;
+ if(quick){
+   if(t.dataset.key==='quickRemark')quick.form.remark=t.value;
+   const i=quick.available.find(i=>i.pid===t.dataset.qty);
+   if(i&&quick.selected.has(i.pid)){quick.amounts.set(i.pid,t.value);refreshQuickLine(i)}
+   return
+ }
+ if(t.dataset.key==='orderRemark')localOrder.remark=t.value;if(t.dataset.key==='remark')draft.remark=t.value;
  if(['dateFrom','dateTo'].includes(t.dataset.key))modal[t.dataset.key]=t.value;
  if(t.dataset.key==='barcode')barcodeInput=t.value;
  if(t.dataset.key==='search'){
@@ -3515,6 +3771,7 @@ root.oninput=ev=>{
  }
 };
 root.onpointerdown=ev=>{
+ if(quick)return;
  const input=root.querySelector('[data-qty]:focus'),button=ev.target.closest('[data-act]');
  if(!button||!input||input.value===input.defaultValue||ev.button!==0)return;
  const action=button.dataset.act;
@@ -3525,7 +3782,23 @@ root.onpointerdown=ev=>{
  if(updated)updated.click();
 };
 root.onchange=async ev=>{
- let t=ev.target;if(t.dataset.qty){changeQty(t.dataset.qty,t.value);return}
+ let t=ev.target;
+ if(quick){
+   if(!t.matches('[data-quick-file]'))return;
+   const session=quick;
+   const files=[...t.files].slice(0,9-session.form.photos.length);
+   session.uploading=true;refreshPicks();
+   for(const f of files){
+     if(!/^image\/(jpeg|png|gif|webp)$/.test(f.type))continue;
+     const src=await new Promise(resolve=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>resolve('');reader.readAsDataURL(f)});
+     if(quick!==session)return;
+     if(src)session.form.photos.push(src)
+   }
+   session.uploading=false;t.value='';
+   if(!session.sub){refreshPicks();q('[data-quick-images]').scrollIntoView({block:'nearest'})}
+   return
+ }
+ if(t.dataset.qty){changeQty(t.dataset.qty,t.value);return}
  if(!t.matches('[data-file]'))return;
  const files=[...t.files].slice(0,9-draft.photos.length),active=draft;
  for(let f of files){if(!/^image\/(jpeg|png|gif|webp|avif)$/.test(f.type))continue;
@@ -3539,22 +3812,17 @@ root.onkeydown=ev=>{
    const visible=nodes.filter(n=>n.offsetWidth&&!n.disabled);
    if(visible.length){ev.preventDefault();visible[(visible.indexOf(el)+(ev.shiftKey?-1:1)+visible.length)%visible.length].focus()}
  }
- if(ev.key==='Escape'&&q('[data-modal]')){ev.preventDefault();ev.stopPropagation();close()}
+ if(ev.key==='Escape'&&q('[data-modal]')){ev.preventDefault();ev.stopPropagation();dismissSheet()}
  if(ev.key==='Enter'&&ev.target.dataset.qty){ev.preventDefault();ev.target.blur()}
  if(ev.key==='Enter'&&ev.target.dataset.key==='barcode'){ev.preventDefault();q('[data-act="scanOk"]').click()}
 };
 root.onclick=ev=>{
- if(ev.target.matches('.mask')){close();return}
+ if(ev.target.matches('.mask')){dismissSheet();return}
  const b=ev.target.closest('[data-act]');if(!b||b.disabled)return;
  const [act,...parts]=b.dataset.act.split(':'),k=parts.join(':');
- if(act==='quotaPick'||act==='quotaAll'){
-   const selected=modal.selected;
-   if(act==='quotaPick'){if(selected.has(k))selected.delete(k);else selected.add(k)}
-   else {
-     const all=[...root.querySelectorAll('.quota-item[data-act]')].map(n=>n.dataset.act.split(':')[1]);
-     if(selected.size===all.length)selected.clear();else all.forEach(pid=>selected.add(pid))
-   }
-   refreshPicks();return
+ if(quick){
+   if(b.closest('.mob[data-modal]'))quickClick(act,k);
+   return
  }
  close();
  switch(act){
@@ -3618,8 +3886,7 @@ root.onclick=ev=>{
  case 'reviewNormal':reviewNormal();break;
  case 'saveNormal':storeNormal(false);break;
  case 'showItems':showItems();break;
- case 'resumeQuota':beginExisting(appById(k),modal.rows);break;
- case 'adjustOnly':case 'quotaConfirm':confirmReview();break;
+ case 'adjustOnly':adjustNormalRows();break;
  case 'addItem':if(draft.id||draft.source!=='独立申请')break;goPage('pick',{extra:true,ordinary:false,cat:'全部',isEditing:true});break;
  case 'finishAdd':goBack();break;
  case 'chooseSort':options('商品排序','setDetailSort',['默认排序','数量降序','数量升序'],detailSort);break;
